@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>防鏘</title>
+<meta name="fq-app-version" content="2026112904">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫柔、緩慢、像家裡客廳；沒有輸贏，只有稱讚
+   IDEA: 一盒放在餐桌上的木頭玩具，每格一個遊戲
+   PICTURE: 遊戲本身就是畫面，大卡片、大圖、大字
+   COLOUR and TYPE: 暖白底、深藍字、陽光黃強調；Noto Sans TC 粗體大字
+   LAYOUT: 首頁大方格；遊戲頁頂部一行大指示，下方整片遊戲區 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6ec,#1b2433);--ink:light-dark(#1d3557,#f4efe4);--card:light-dark(#ffffff,#26334a);
+--sun:#ffc93c;--sky:light-dark(#cfe6f5,#2c4a66);--rose:light-dark(#f9d3cf,#5a3540);--leaf:light-dark(#d6ecd2,#2f4a36);--lav:light-dark(#e3dcf3,#3d3658);--peach:light-dark(#ffe1bf,#5a4430);
+--line:light-dark(#e6dccb,#3a4760)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0;font-weight:900}
+.sub{margin:6px 0 0;font-size:20px;opacity:.8}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:10px 20px;font-size:20px;font-weight:700;min-height:56px}
+.pill b{color:light-dark(#b5651d,var(--sun))}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.tile{border-radius:28px;padding:26px 24px;text-align:left;display:flex;align-items:center;gap:20px;min-height:150px;box-shadow:0 6px 0 rgba(0,0,0,.08);transition:transform .15s}
+.tile:active{transform:scale(.97)}
+.tile .pic{font-size:64px;line-height:1;flex:none}
+.tile strong{display:block;font-size:32px;font-weight:900;line-height:1.15}
+.tile span{font-size:19px;opacity:.85}
+.stars{margin:24px 0 0;font-size:22px;font-weight:700}
+.care{margin-top:34px;background:var(--card);border-radius:24px;padding:24px 28px;border:3px solid var(--line)}
+.care h2{margin:0 0 8px;font-size:26px}
+.care ul{margin:0;padding-left:1.2em;font-size:18px}
+.care li{margin:6px 0}
+/* play screen */
+#play{display:none;min-height:100vh;flex-direction:column}
+.bar{display:flex;align-items:center;gap:16px;padding:14px clamp(14px,3vw,30px);background:var(--card);border-bottom:3px solid var(--line)}
+.home{background:var(--sun);color:#1d3557;border-radius:20px;padding:12px 24px;font-size:24px;font-weight:900;min-height:64px;flex:none}
+.say{font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.2;flex:1}
+.again{background:var(--sky);border-radius:20px;padding:12px 18px;font-size:20px;font-weight:700;min-height:64px;flex:none}
+#stage{flex:1;position:relative;padding:clamp(14px,3vw,30px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.cards{display:grid;gap:clamp(10px,2vw,20px);width:100%;max-width:900px}
+.card{aspect-ratio:1;border-radius:24px;font-size:clamp(48px,9vw,90px);background:var(--card);border:4px solid var(--line);box-shadow:0 6px 0 rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;flex-direction:column;transition:transform .25s,background .25s}
+.card.back{background:var(--sky);font-size:0}
+.card.back::after{content:"？";font-size:clamp(40px,7vw,70px);font-weight:900;opacity:.5}
+.card.ok{background:var(--leaf);border-color:#7cb879}
+.card small{font-size:clamp(18px,2.4vw,26px);font-weight:700;margin-top:4px}
+.target{font-size:clamp(90px,16vw,150px);background:var(--card);border:4px dashed var(--sun);border-radius:30px;padding:10px 40px;line-height:1.3}
+.nope{animation:wob .5s;opacity:.45}
+@keyframes wob{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.hint{animation:glow 1.2s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 10px var(--sun)}}
+.card.back>*{display:none}
+.tc{max-width:820px}
+.tc .card{aspect-ratio:auto;min-height:118px;padding:10px;font-size:clamp(20px,2.6vw,28px);font-weight:900;line-height:1.25}
+.tc .card small{font-size:15px;font-weight:700;opacity:.7;margin:0 0 4px}
+.tc .card.au:not(.back):not(.ok){background:light-dark(#fff4d6,#4a3f22)}
+.tc .card.wk:not(.back):not(.ok){background:light-dark(#e4f1fb,#24405a)}
+.opt small{display:block;font-size:20px;font-weight:700;opacity:.75;margin-top:4px}
+.opt.book{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.chip{background:var(--sun);color:#1d3557;font-weight:900;font-size:22px;border-radius:999px;padding:6px 22px}
+.clues{display:flex;flex-direction:column;gap:12px;width:100%;max-width:820px}
+.clue{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:14px 20px;font-size:clamp(22px,3vw,28px);font-weight:700;line-height:1.35}
+.clue b{display:inline-block;background:var(--sun);color:#1d3557;border-radius:10px;padding:0 10px;margin-right:12px;font-size:.8em}
+.clue.big{max-width:820px;width:100%;font-size:clamp(26px,3.4vw,34px);text-align:center;padding:24px}
+.ttl{font-size:clamp(44px,8vw,80px);font-weight:900;padding:16px 36px}
+.slots,.tiles{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.slot{width:clamp(64px,10vw,96px);aspect-ratio:1;border-radius:18px;border:4px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:clamp(36px,6vw,56px);font-weight:900;background:var(--card)}
+.tile2{width:clamp(70px,11vw,104px);aspect-ratio:1;border-radius:20px;background:var(--sun);color:#1d3557;font-size:clamp(38px,6vw,58px);font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.tile2:disabled{opacity:.2;box-shadow:none}
+.grp{font-size:26px;margin:22px 0 12px}
+.seq{font-size:clamp(34px,6vw,56px);font-weight:900;padding:16px 28px;line-height:1.3;text-align:center}
+.num{letter-spacing:.06em}
+.opt.sel{outline:5px solid var(--sun);outline-offset:-2px;background:light-dark(#fff6d6,#4a3f22)}
+.optg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:100%;max-width:820px}
+.opt{background:var(--card);border:4px solid var(--line);border-radius:24px;min-height:110px;padding:14px;font-size:clamp(26px,3.6vw,36px);font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.opt.ok{background:var(--leaf);border-color:#7cb879}
+.go{background:var(--sun);color:#1d3557;border-radius:24px;padding:18px 48px;font-size:30px;font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.say{white-space:normal}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:14px;width:100%;max-width:880px;height:min(62vh,560px)}
+.num{border-radius:50%;width:min(100%,130px);aspect-ratio:1;margin:auto;font-size:clamp(40px,6vw,62px);font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.1);color:#1d3557}
+.num.done{opacity:.25;transform:scale(.85)}
+.pond{position:absolute;inset:0;overflow:hidden}
+.bub{position:absolute;bottom:-160px;border-radius:50%;width:130px;height:130px;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95) 0 10%,transparent 12%),radial-gradient(circle at 50% 50%,var(--c) 0 62%,rgba(255,255,255,.6) 70%,transparent 72%);animation:rise linear forwards}
+@keyframes rise{to{transform:translateY(calc(-100vh - 200px))}}
+.bub.pop{animation:pop .35s forwards}
+@keyframes pop{to{transform:scale(1.6);opacity:0}}
+.count{position:absolute;top:14px;right:20px;font-size:24px;font-weight:700;background:var(--card);padding:6px 18px;border-radius:999px;z-index:2}
+/* praise */
+#praise{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(29,53,87,.35);z-index:9}
+#praise div{background:var(--card);border-radius:36px;padding:34px 60px;text-align:center;font-size:clamp(40px,7vw,64px);font-weight:900;box-shadow:0 10px 0 var(--sun);animation:pin .4s}
+#praise em{display:block;font-style:normal;font-size:24px;font-weight:700;margin-top:8px;opacity:.85}
+#praise i{display:block;font-style:normal;font-size:1.6em}
+@keyframes pin{from{transform:scale(.6);opacity:0}}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{width:80px;height:80px;border-radius:20px;flex:none;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+@media(max-width:600px){
+ body{font-size:18px}
+ .wrap{padding:14px}
+ .brand img{width:64px;height:64px;border-radius:16px}
+ h1{font-size:34px}.sub{font-size:16px}
+ .pill{font-size:17px;padding:8px 14px;min-height:48px}
+ .tile{min-height:104px;padding:16px;gap:14px;border-radius:22px}
+ .tile .pic{font-size:46px}.tile strong{font-size:25px}.tile span{font-size:16px}
+ .bar{padding:10px 12px;gap:10px}
+ .home{font-size:19px;padding:8px 14px;min-height:52px}
+ .again{font-size:17px;padding:8px 12px;min-height:52px}
+ .say{font-size:23px}
+ #stage{padding:14px 12px;gap:16px;justify-content:flex-start}
+ .optg{gap:12px}
+ .opt{min-height:84px;font-size:22px;padding:10px;border-radius:18px}
+ .opt small{font-size:16px}
+ .tc{grid-template-columns:repeat(3,1fr)!important}
+ .tc .card{min-height:92px;font-size:19px;border-radius:16px}
+ .clue{font-size:20px;padding:12px 14px}.clue.big{font-size:22px;padding:16px}
+ .chip{font-size:18px}
+ .ttl{font-size:40px}
+ .slot{width:54px}.tile2{width:62px;font-size:34px}.slot{font-size:32px}
+ #praise div{padding:24px 30px;font-size:38px;margin:0 16px}
+ #praise em{font-size:19px}
+ .care{padding:18px}.care ul{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.bub{animation-duration:30s!important}}
+@media(max-width:600px){.bar{flex-wrap:wrap}.say{order:3;flex-basis:100%}.card.back>*{display:none}
+.tc{max-width:820px}
+.tc .card{aspect-ratio:auto;min-height:118px;padding:10px;font-size:clamp(20px,2.6vw,28px);font-weight:900;line-height:1.25}
+.tc .card small{font-size:15px;font-weight:700;opacity:.7;margin:0 0 4px}
+.tc .card.au:not(.back):not(.ok){background:light-dark(#fff4d6,#4a3f22)}
+.tc .card.wk:not(.back):not(.ok){background:light-dark(#e4f1fb,#24405a)}
+.opt small{display:block;font-size:20px;font-weight:700;opacity:.75;margin-top:4px}
+.opt.book{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.chip{background:var(--sun);color:#1d3557;font-weight:900;font-size:22px;border-radius:999px;padding:6px 22px}
+.optg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:100%;max-width:820px}
+.opt{background:var(--card);border:4px solid var(--line);border-radius:24px;min-height:110px;padding:14px;font-size:clamp(26px,3.6vw,36px);font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.opt.ok{background:var(--leaf);border-color:#7cb879}
+.go{background:var(--sun);color:#1d3557;border-radius:24px;padding:18px 48px;font-size:30px;font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.say{white-space:normal}
+.nums{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);height:70vh}}
+</style>
+</head>
+<body>
+<section id="homeView" class="wrap">
+  <header>
+    <div class="brand"><img src="data:image/png;base64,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" alt="防鏘圖示" width="80" height="80"><div><h1>防鏘</h1><p class="sub">動動腦，頭殼才袂鏘！中國與台灣近代文學小遊戲</p></div></div>
+    <div class="opts">
+      <button class="pill" id="voiceBtn">說話：<b>開</b></button>
+      <button class="pill" id="lvBtn">難度：<b>一般</b></button>
+    </div>
+  </header>
+  <h2 class="grp">文學遊戲</h2>
+  <div class="grid" id="tiles"></div>
+  <h2 class="grp">數字動腦</h2>
+  <div class="grid" id="tiles2"></div>
+  <p class="stars" id="stars"></p>
+  <div class="care">
+    <h2>給陪伴的家人與照顧者</h2>
+    <ul>
+      <li>這版是給<strong>喜歡文學的初期失智長輩</strong>：題目涵蓋五四以來的中國現代文學和台灣日治到戰後的文學，可以練記憶、分類和時間順序。</li>
+      <li>「文學問答」有 130 多題，台灣作家的題目最多，包括台灣作家趣聞、詩人、作品、人物、筆名、生平，另有一組黃春明專題；整個題庫輪完一遍才會重複，會輪流出題。</li>
+      <li>點錯不扣分，同一題點錯兩次才會出現提示。答對後可以接著聊：「您讀過這本嗎？」「最喜歡哪位作家？」</li>
+      <li>所有選擇題都是四選一。先玩「一般」，答得很順再換「進階」（翻牌更多對、要記的書更多、拼書名更長、假字更多、不給作者提示；書名辨真假不給作者）。累了就換「吹泡泡」休息。</li>
+      <li>有網路時，app 會自動下載最新題庫；沒網路也能用上次下載的題目玩。</li>
+      <li>每次 10–15 分鐘就好。Android 手機可開「螢幕固定」（設定 → 安全性），避免誤觸跳出 app。</li>
+    </ul>
+    <p id="ver" style="margin:12px 0 0;font-size:15px;opacity:.7"></p>
+  </div>
+</section>
+
+<section id="play">
+  <div class="bar">
+    <button class="home" id="homeBtn">← 回首頁</button>
+    <div class="say" id="sayTxt"></div>
+    <button class="again" id="sayBtn">再說一次</button>
+  </div>
+  <div id="stage"></div>
+</section>
+
+<div id="praise"><div><i id="pIcon">⭐</i><span id="pTxt">好棒！</span><em id="pNote"></em></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+const st={voice:true,lv:0,stars:0,timer:null,game:null,line:''};
+try{const s=JSON.parse(localStorage.getItem('pgw')||'{}');if(s.voice===false)st.voice=false;if(s.lv)st.lv=1;
+ const today=new Date().toDateString();if(s.day===today)st.stars=s.stars||0;}catch(e){}
+const save=()=>{try{localStorage.setItem('pgw',JSON.stringify({voice:st.voice,lv:st.lv,stars:st.stars,day:new Date().toDateString()}))}catch(e){}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+
+function speak(t){if(!st.voice)return;if(window.AndroidTTS){try{AndroidTTS.speak(String(t))}catch(e){}return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
+function tell(t){st.line=t;$('#sayTxt').textContent=t;speak(t)}
+let ac;
+function chime(good=true){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ const notes=good?[523,659,784]:[330];notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+ const t=ac.currentTime+i*.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.5);
+ o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.55)})}catch(e){}}
+const cheers=[['⭐','好棒！'],['🌸','做得真好！'],['👏','太厲害了！'],['😊','完全正確！'],['🌟','真聰明！']];
+function praise(next,note=''){const c=cheers[Math.random()*cheers.length|0];$('#pIcon').textContent=c[0];$('#pTxt').textContent=c[1];$('#pNote').textContent=note;
+ $('#praise').style.display='flex';chime();speak(c[1]+(note?'，'+note:''));st.stars++;save();
+ setTimeout(()=>{$('#praise').style.display='none';if(st.game&&next)next()},note?3200:2000)}
+function soft(el){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');chime(false);speak('再看看喔')}
+
+/* ---------- 遊戲資料：中國與台灣近代文學 ---------- */
+// [作家, 作品, 地區]
+let PAIRS=[
+ ['魯迅','《吶喊》','中'],['老舍','《駱駝祥子》','中'],['巴金','《家》','中'],['曹禺','《雷雨》','中'],['沈從文','《邊城》','中'],
+ ['錢鍾書','《圍城》','中'],['張愛玲','《傾城之戀》','中'],['茅盾','《子夜》','中'],['蕭紅','《呼蘭河傳》','中'],['朱自清','〈背影〉','中'],
+ ['徐志摩','〈再別康橋〉','中'],['郁達夫','〈沉淪〉','中'],['冰心','《繁星》','中'],['林語堂','《京華煙雲》','中'],['胡適','《嘗試集》','中'],
+ ['郭沫若','《女神》','中'],['聞一多','《死水》','中'],['丁玲','〈莎菲女士的日記〉','中'],
+ ['吳濁流','《亞細亞的孤兒》','台'],['白先勇','《台北人》','台'],['黃春明','〈兒子的大玩偶〉','台'],['鍾肇政','《魯冰花》','台'],
+ ['李喬','《寒夜》','台'],['王禎和','〈嫁妝一牛車〉','台'],['王文興','《家變》','台'],['陳映真','〈將軍族〉','台'],
+ ['林海音','《城南舊事》','台'],['三毛','《撒哈拉的故事》','台'],['余光中','〈鄉愁〉','台'],['鄭愁予','〈錯誤〉','台'],
+ ['梁實秋','《雅舍小品》','台'],['琦君','《橘子紅了》','台'],['楊逵','〈送報伕〉','台'],['賴和','〈一桿稱仔〉','台'],
+ ['鍾理和','《笠山農場》','台'],['李昂','《殺夫》','台'],['蕭麗紅','《千江有水千江月》','台'],['東方白','《浪淘沙》','台'],
+ ['瓊瑤','《窗外》','台'],['吳晟','《吾鄉印象》','台'],['席慕蓉','《七里香》','台'],['周夢蝶','《孤獨國》','台'],['廖輝英','〈油麻菜籽〉','台'],
+ ['張曉風','《地毯的那一端》','台'],['齊邦媛','《巨流河》','台'],['吳明益','《單車失竊記》','台'],['七等生','〈我愛黑眼珠〉','台'],['葉石濤','《台灣文學史綱》','台'],
+ ['王鼎鈞','《左心房漩渦》','台'],['楊牧','《奇萊前書》','台'],['子敏','《小太陽》','台'],['龍瑛宗','〈植有木瓜樹的小鎮〉','台'],['宋澤萊','《打牛湳村》','台'],['聶華苓','《桑青與桃紅》','台'],['柏楊','《醜陋的中國人》','台'],['龍應台','《野火集》','台']];
+
+// [類別, 題目, 答案, 錯誤選項]
+let QS=[
+ ['作品','《駱駝祥子》的作者是誰？','老舍',['巴金','茅盾','沈從文']],
+ ['作品','《邊城》的作者是誰？','沈從文',['老舍','蕭紅','郁達夫']],
+ ['作品','《圍城》的作者是誰？','錢鍾書',['林語堂','梁實秋','巴金']],
+ ['作品','《子夜》的作者是誰？','茅盾',['巴金','老舍','曹禺']],
+ ['作品','《呼蘭河傳》的作者是誰？','蕭紅',['丁玲','冰心','張愛玲']],
+ ['作品','話劇《雷雨》的作者是誰？','曹禺',['老舍','田漢','夏衍']],
+ ['作品','魯迅的第一本小說集是哪一本？','《吶喊》',['《彷徨》','《野草》','《朝花夕拾》']],
+ ['作品','魯迅的散文詩集是哪一本？','《野草》',['《吶喊》','《故事新編》','《墳》']],
+ ['作品','被認為是第一篇現代白話小說的〈狂人日記〉，作者是誰？','魯迅',['胡適','郁達夫','葉聖陶']],
+ ['作品','中國第一本白話新詩集《嘗試集》的作者是誰？','胡適',['徐志摩','郭沫若','聞一多']],
+ ['作品','巴金「激流三部曲」是《家》、《春》和哪一部？','《秋》',['《夏》','《冬》','《霧》']],
+ ['作品','林語堂的《京華煙雲》最早是用哪一種語言寫的？','英文',['中文','日文','法文']],
+ ['作品','吳濁流的《亞細亞的孤兒》最早是用哪一種語言寫的？','日文',['中文','台語','英文']],
+ ['作品','白先勇的《台北人》一共收了幾篇小說？','14 篇',['10 篇','12 篇','20 篇']],
+ ['作品','鍾肇政「台灣人三部曲」的第一部，和郁達夫一篇小說同名，叫什麼？','《沉淪》',['《滄溟行》','《插天山之歌》','《濁流》']],
+ ['作品','李喬「寒夜三部曲」是《寒夜》、《荒村》和哪一部？','《孤燈》',['《浪淘沙》','《沉淪》','《笠山農場》']],
+ ['作品','〈再別康橋〉寫的是哪一所大學？','劍橋大學',['牛津大學','北京大學','哈佛大學']],
+ ['作品','朱自清的〈背影〉寫的是誰的背影？','父親',['母親','妻子','老師']],
+ ['作品','林海音《城南舊事》寫的是在哪個城市的童年？','北京',['台北','上海','南京']],
+ ['作品','張愛玲《傾城之戀》的故事主要發生在哪裡？','香港',['上海','台北','南京']],
+ ['人物','「孔乙己」是誰筆下的人物？','魯迅',['老舍','茅盾','沈從文']],
+ ['人物','《駱駝祥子》裡的祥子，在哪一個城市拉車？','北平',['上海','天津','南京']],
+ ['人物','《邊城》的女主角叫什麼名字？','翠翠',['鳴鳳','四鳳','七巧']],
+ ['人物','《圍城》的男主角是誰？','方鴻漸',['覺慧','祥子','周萍']],
+ ['人物','《雷雨》裡愛上繼子的周家太太是誰？','繁漪',['四鳳','魯侍萍','陳白露']],
+ ['人物','張愛玲《金鎖記》的女主角是誰？','曹七巧',['白流蘇','翠翠','鳴鳳']],
+ ['人物','巴金《家》裡，和三少爺覺慧相戀的丫頭是誰？','鳴鳳',['四鳳','翠翠','英子']],
+ ['人物','曹禺《日出》裡的交際花是誰？','陳白露',['繁漪','四鳳','曹七巧']],
+ ['人物','「尹雪艷」出自白先勇的哪一本書？','《台北人》',['《孽子》','《寂寞的十七歲》','《紐約客》']],
+ ['人物','《城南舊事》裡的小女孩叫什麼？','英子',['翠翠','白梅','鳴鳳']],
+ ['人物','《魯冰花》裡很會畫畫的小男孩是誰？','古阿明',['坤樹','萬發','胡太明']],
+ ['人物','黃春明〈看海的日子〉的女主角是誰？','白梅',['英子','翠翠','尹雪艷']],
+ ['人物','《亞細亞的孤兒》的主角叫什麼？','胡太明',['古阿明','坤樹','方鴻漸']],
+ ['人物','〈兒子的大玩偶〉裡，坤樹做什麼工作？','扮小丑掛看板宣傳',['拉三輪車','擺麵攤','在糖廠做工']],
+ ['人物','〈嫁妝一牛車〉的主角萬發，身體有什麼毛病？','耳朵聽不見',['眼睛看不見','腳不能走','不會說話']],
+ ['筆名','魯迅的本名是什麼？','周樹人',['周作人','周建人','胡適之']],
+ ['筆名','老舍的本名是什麼？','舒慶春',['李堯棠','沈雁冰','謝婉瑩']],
+ ['筆名','巴金的本名是什麼？','李堯棠',['舒慶春','沈雁冰','萬家寶']],
+ ['筆名','茅盾的本名是什麼？','沈雁冰',['李堯棠','舒慶春','郭開貞']],
+ ['筆名','冰心的本名是什麼？','謝婉瑩',['張煐','陳平','林含英']],
+ ['筆名','張愛玲的本名是什麼？','張煐',['謝婉瑩','林含英','陳平']],
+ ['筆名','三毛的本名是什麼？','陳平',['陳喆','謝婉瑩','張煐']],
+ ['生平','魯迅最早到日本是去學什麼？','醫學',['法律','軍事','美術']],
+ ['生平','徐志摩是怎麼過世的？','飛機失事',['生病','車禍','戰亂']],
+ ['生平','沈從文晚年專心研究什麼？','中國古代服飾',['甲骨文','紅樓夢','敦煌壁畫']],
+ ['生平','老舍是哪一個民族？','滿族',['漢族','蒙古族','回族']],
+ ['生平','錢鍾書的妻子也是作家，她是誰？','楊絳',['冰心','林徽因','丁玲']],
+ ['生平','郁達夫在二次大戰末期在哪裡遇害？','蘇門答臘',['新加坡','香港','上海']],
+ ['生平','張愛玲晚年定居在哪個城市？','洛杉磯',['紐約','香港','台北']],
+ ['生平','胡適晚年在台灣擔任什麼職務？','中央研究院院長',['台大校長','教育部長','故宮院長']],
+ ['生平','梁實秋一個人翻譯了誰的全集？','莎士比亞',['托爾斯泰','狄更斯','雨果']],
+ ['生平','被稱為「台灣新文學之父」的是誰？','賴和',['楊逵','吳濁流','鍾理和']],
+ ['生平','賴和除了寫作，本業是什麼？','醫生',['老師','律師','記者']],
+ ['生平','「倒在血泊裡的筆耕者」指的是哪位作家？','鍾理和',['賴和','楊逵','鍾肇政']],
+ ['生平','楊逵因為發表哪一篇文章被關在綠島？','〈和平宣言〉',['〈送報伕〉','〈壓不扁的玫瑰〉','〈鵝媽媽出嫁〉']],
+ ['生平','楊逵晚年在台中經營的花園叫什麼？','東海花園',['霧峰花園','中山公園','柳川花園']],
+ ['生平','三毛的丈夫荷西是哪一國人？','西班牙',['墨西哥','法國','義大利']],
+ ['生平','白先勇的父親是哪位將軍？','白崇禧',['孫立人','薛岳','李宗仁']],
+ ['生平','聶華苓和丈夫在美國愛荷華創辦了什麼？','國際寫作計畫',['華文報紙','中文學校','出版社']],
+ ['生平','被稱為「鄉愁詩人」的是誰？','余光中',['洛夫','鄭愁予','周夢蝶']],
+ ['生平','被稱為「詩魔」的詩人是誰？','洛夫',['余光中','瘂弦','商禽']],
+ ['生平','曾在台北武昌街擺書攤的詩人是誰？','周夢蝶',['洛夫','楊牧','紀弦']],
+ ['社團','徐志摩、聞一多屬於哪一個詩派？','新月派',['創造社','現代派','七月派']],
+ ['社團','郭沫若、郁達夫一起成立的文學社團是？','創造社',['新月社','文學研究會','語絲社']],
+ ['社團','提倡新文化的《新青年》雜誌是誰創辦的？','陳獨秀',['胡適','魯迅','蔡元培']],
+ ['社團','胡適提倡白話文的代表文章是哪一篇？','〈文學改良芻議〉',['〈狂人日記〉','〈文學革命論〉','〈人的文學〉']],
+ ['社團','洛夫、張默、瘂弦在左營創辦了哪一個詩社？','創世紀',['藍星','笠','現代詩社']],
+ ['社團','余光中、覃子豪等人組成的詩社是？','藍星',['創世紀','笠','新月']],
+ ['社團','白先勇在台大和同學創辦了哪一份雜誌？','《現代文學》',['《文學季刊》','《台灣文藝》','《文星》']],
+ ['社團','吳濁流創辦了哪一份文學雜誌？','《台灣文藝》',['《現代文學》','《文星》','《皇冠》']],
+ ['黃春明','黃春明出生在宜蘭的哪裡？','羅東',['頭城','礁溪','蘇澳']],
+ ['黃春明','黃春明的小說常被歸為哪一類文學？','鄉土文學',['現代主義','武俠小說','科幻小說']],
+ ['黃春明','〈蘋果的滋味〉裡，工人江阿發被誰的車撞到？','美國軍官',['日本商人','台灣警察','公車司機']],
+ ['黃春明','黃春明的小說〈魚〉裡，阿蒼要把魚帶給誰？','爺爺',['媽媽','老師','妹妹']],
+ ['黃春明','黃春明〈鑼〉的主角憨欽仔，靠什麼工作過活？','打鑼',['賣魚','拉車','種田']],
+ ['黃春明','電影《兒子的大玩偶》分三段，其中一段的導演是誰？','侯孝賢',['李安','楊德昌','蔡明亮']],
+ ['黃春明','黃春明創辦的兒童劇團叫什麼？','黃大魚兒童劇團',['紙風車劇團','九歌兒童劇團','如果兒童劇團']],
+ ['黃春明','黃春明在宜蘭創辦的雜誌叫什麼？','《九彎十八拐》',['《蘭陽》','《現代文學》','《台灣文藝》']],
+ ['黃春明','下面哪一篇是黃春明的小說？','〈青番公的故事〉',['〈將軍族〉','〈一桿稱仔〉','〈送報伕〉']],
+ ['黃春明','下面哪一篇也是黃春明寫的？','〈莎喲娜啦．再見〉',['〈嫁妝一牛車〉','〈原鄉人〉','〈狂人日記〉']],
+ ['台灣作家','余光中的第一本散文集，書名說他用「左手」寫什麼？','《左手的繆思》',['《右手的繆斯》','《聽聽那冷雨》','《逍遙遊》']],
+ ['台灣作家','三毛的筆名，據說和哪一部漫畫有關？','《三毛流浪記》',['《老夫子》','《諸葛四郎》','《阿三哥大嬸婆》']],
+ ['台灣作家','三毛和荷西離開撒哈拉後，搬到哪一個群島？','加那利群島',['夏威夷群島','澎湖群島','馬爾地夫']],
+ ['台灣作家','三毛寫過唯一的一部電影劇本是？','《滾滾紅塵》',['《窗外》','《搭錯車》','《悲情城市》']],
+ ['台灣作家','瓊瑤的先生平鑫濤創辦了哪一家出版社？','皇冠',['遠流','爾雅','九歌']],
+ ['台灣作家','電視劇《還珠格格》的原著作者是誰？','瓊瑤',['三毛','金庸','古龍']],
+ ['台灣作家','林青霞的第一部電影，改編自瓊瑤哪一部小說？','《窗外》',['《煙雨濛濛》','《庭院深深》','《一簾幽夢》']],
+ ['台灣作家','下面哪一位不屬於瓊瑤電影時代的「二秦二林」？','鄧光榮',['秦漢','秦祥林','林鳳嬌']],
+ ['台灣作家','電影《汪洋中的一條船》的男主角是誰？','秦漢',['秦祥林','柯俊雄','鄧光榮']],
+ ['台灣作家','電影《原鄉人》裡飾演鍾理和的是誰？','秦漢',['柯俊雄','秦祥林','劉文正']],
+ ['台灣作家','電影《魯冰花》的同名主題曲是誰唱的？','甄妮',['鄧麗君','鳳飛飛','蔡琴']],
+ ['台灣作家','電影《城南舊事》裡反覆出現的歌是哪一首？','〈送別〉',['〈月亮代表我的心〉','〈望春風〉','〈茉莉花〉']],
+ ['台灣作家','柏楊因為翻譯哪一部漫畫而入獄？','《大力水手》',['《米老鼠》','《小飛俠》','《原子小金剛》']],
+ ['台灣作家','柏楊的本名是什麼？','郭衣洞',['郭沫若','李敖','柏油路']],
+ ['台灣作家','中文「幽默」這個詞，是誰翻譯推廣的？','林語堂',['胡適','魯迅','梁實秋']],
+ ['台灣作家','林語堂除了寫作，還發明過什麼？','中文打字機',['注音符號','電子鍋','計算機']],
+ ['台灣作家','梁實秋的「雅舍」，原本是他在哪個城市的住處？','重慶',['台北','北京','上海']],
+ ['台灣作家','白先勇晚年大力推廣哪一種傳統戲曲？','崑曲',['歌仔戲','京劇','布袋戲']],
+ ['台灣作家','黃春明替自己的童話書配的是哪一種圖？','撕紙畫',['油畫','水墨畫','照片']],
+ ['台灣作家','黃春明年輕時做過下面哪一種工作？','小學老師',['醫生','律師','警察']],
+ ['台灣作家','楊逵的〈春光關不住〉後來改名為什麼？','〈壓不扁的玫瑰〉',['〈送報伕〉','〈鵝媽媽出嫁〉','〈和平宣言〉']],
+ ['台灣作家','鍾理和的兒子也成了作家，他是誰？','鍾鐵民',['鍾肇政','鍾阿城','鍾文音']],
+ ['台灣作家','賴和常用的筆名是什麼？','懶雲',['懶人','和仔','醫生仙']],
+ ['台灣作家','作家李昂和施叔青是什麼關係？','姊妹',['母女','同學','師生']],
+ ['台灣作家','朱天文、朱天心姊妹的父親也是作家，他是誰？','朱西甯',['朱自清','朱光潛','朱湘']],
+ ['台灣作家','朱天文長期和哪一位導演合作寫電影劇本？','侯孝賢',['李安','蔡明亮','王童']],
+ ['台灣作家','寫《白色巨塔》的侯文詠，本業原本是什麼？','醫生',['律師','老師','記者']],
+ ['台灣作家','吳念真自編自導的電影《多桑》，寫的是誰？','他的父親',['他的母親','他的老師','他的太太']],
+ ['台灣作家','散文《小太陽》作者「子敏」的本名是？','林良',['林海音','林清玄','林語堂']],
+ ['台灣作家','作家杏林子（劉俠）創辦了哪一個社福團體？','伊甸基金會',['慈濟','家扶基金會','創世基金會']],
+ ['台灣作家','創辦爾雅出版社的作家是誰？','隱地',['平鑫濤','林海音','余光中']],
+ ['台灣作家','寫出《台灣文學史綱》的作家是誰？','葉石濤',['鍾肇政','吳濁流','李喬']],
+ ['台灣作家','1920 年代批評舊詩、引發台灣新舊文學論戰的是誰？','張我軍',['賴和','連橫','楊逵']],
+ ['台灣作家','日治時期作家呂赫若，除了寫小說，還是什麼？','聲樂家',['畫家','醫生','律師']],
+ ['台灣作家','〈植有木瓜樹的小鎮〉的作者是誰？','龍瑛宗',['呂赫若','張文環','楊逵']],
+ ['台灣作家','回憶錄《巨流河》的作者是誰？','齊邦媛',['林海音','聶華苓','琦君']],
+ ['台灣作家','入圍國際布克獎的《單車失竊記》作者是誰？','吳明益',['張大春','駱以軍','甘耀明']],
+ ['台灣作家','以《菩提》系列散文聞名，家鄉在高雄旗山的作家是？','林清玄',['張曉風','簡媜','王鼎鈞']],
+ ['台灣作家','散文《地毯的那一端》的作者是誰？','張曉風',['席慕蓉','琦君','三毛']],
+ ['台灣作家','〈油麻菜籽〉的作者是誰？','廖輝英',['李昂','蕭颯','袁瓊瓊']],
+ ['台灣作家','〈我愛黑眼珠〉的作者是誰？','七等生',['王文興','王禎和','陳映真']],
+ ['台灣作家','小說《玫瑰玫瑰我愛你》的作者是誰？','王禎和',['黃春明','白先勇','李昂']],
+ ['台灣作家','琦君的本名是什麼？','潘希珍',['林含英','謝婉瑩','陳平']],
+ ['台灣詩人','被稱為「農民詩人」、住在彰化溪州的是誰？','吳晟',['向陽','余光中','鄭愁予']],
+ ['台灣詩人','詩人楊牧早年用的筆名是什麼？','葉珊',['葉子','楊柳','牧童']],
+ ['台灣詩人','鄭愁予〈錯誤〉裡的過客，是騎著什麼經過江南？','馬',['牛','驢子','腳踏車']],
+ ['台灣詩人','鄭愁予的本名是什麼？','鄭文韜',['鄭清文','鄭豐喜','鄭成功']],
+ ['台灣詩人','詩人瘂弦長期主編哪一份報紙的副刊？','聯合報',['中國時報','自立晚報','中央日報']],
+ ['台灣詩人','周夢蝶的第一本詩集叫什麼？','《孤獨國》',['《還魂草》','《深淵》','《七里香》']],
+ ['台灣詩人','1953 年創辦《現代詩》季刊的詩人是誰？','紀弦',['覃子豪','余光中','洛夫']],
+ ['台灣詩人','寫《七里香》的席慕蓉，祖籍是哪裡？','蒙古',['西藏','新疆','東北']],
+ ['台灣詩人','席慕蓉除了寫詩，還是什麼？','畫家',['醫生','歌手','演員']],
+ ['時代','五四運動發生在哪一年？','1919 年',['1911 年','1927 年','1937 年']],
+ ['時代','1977 年起台灣文壇發生了哪一場論戰？','鄉土文學論戰',['白話文論戰','現代詩論戰','新舊文學論戰']]];
+
+let ODD=[
+ [['《七里香》','《無怨的青春》','《時光九篇》'],'《孤獨國》','孤獨國是周夢蝶的詩集，其他是席慕蓉的詩集'],
+ [['瓊瑤','三毛','林清玄'],'楊逵','楊逵是日治時期就開始寫作的作家，其他三位是七八〇年代的暢銷作家'],
+ [['秦漢','林青霞','林鳳嬌'],'黃春明','黃春明是作家，其他是演過瓊瑤電影的明星'],
+ [['李昂','施叔青','朱天心'],'吳晟','吳晟是男作家，其他三位是女作家'],
+ [['《魯冰花》','《汪洋中的一條船》','《原鄉人》'],'《台灣通史》','台灣通史是史書，其他三部都被拍成電影'],
+ [['紀弦','覃子豪','余光中'],'柏楊','柏楊以雜文和小說聞名，其他三位是詩人'],
+ [['〈蘋果的滋味〉','〈鑼〉','〈魚〉'],'〈將軍族〉','將軍族是陳映真寫的，其他是黃春明的小說'],
+ [['〈青番公的故事〉','〈溺死一隻老貓〉','〈我愛瑪莉〉'],'〈嫁妝一牛車〉','嫁妝一牛車是王禎和寫的，其他是黃春明的小說'],
+ [['余光中','鄭愁予','洛夫'],'白先勇','白先勇以小說聞名，其他三位是詩人'],
+ [['《台北人》','《孽子》','《玉卿嫂》'],'《亞細亞的孤兒》','亞細亞的孤兒是吳濁流寫的，其他是白先勇的作品'],
+ [['〈兒子的大玩偶〉','〈看海的日子〉','〈莎喲娜啦．再見〉'],'《魯冰花》','魯冰花是鍾肇政寫的，其他是黃春明的作品'],
+ [['鍾理和','鍾肇政','李喬'],'三毛','三毛不是客家作家'],
+ [['《窗外》','《煙雨濛濛》','《庭院深深》'],'《城南舊事》','城南舊事是林海音寫的，其他是瓊瑤的作品'],
+ [['《家》','《春》','《秋》'],'《子夜》','子夜是茅盾寫的，其他是巴金的激流三部曲'],
+ [['《吶喊》','《彷徨》','《野草》'],'《女神》','女神是郭沫若的詩集，其他是魯迅的作品'],
+ [['徐志摩','聞一多','朱湘'],'郭沫若','郭沫若屬於創造社，其他是新月派詩人'],
+ [['《雷雨》','《日出》','《原野》'],'《茶館》','茶館是老舍寫的，其他是曹禺的話劇'],
+ [['《傾城之戀》','《金鎖記》','《紅玫瑰與白玫瑰》'],'《呼蘭河傳》','呼蘭河傳是蕭紅寫的，其他是張愛玲的作品'],
+ [['賴和','楊逵','吳濁流'],'余光中','余光中是戰後的詩人，其他是日治時期就開始寫作的作家'],
+ [['洛夫','張默','瘂弦'],'覃子豪','覃子豪屬於藍星詩社，其他三位創辦了創世紀'],
+ [['魯迅','老舍','巴金'],'周樹人','周樹人是本名，其他都是筆名'],
+ [['《寒夜》','《荒村》','《孤燈》'],'《沉淪》','沉淪是鍾肇政台灣人三部曲的第一部，其他是李喬的寒夜三部曲'],
+ [['翠翠','方鴻漸','祥子'],'胡太明','胡太明出自台灣小說《亞細亞的孤兒》，其他出自中國作家的小說'],
+ [['冰心','蕭紅','丁玲'],'沈從文','沈從文是男作家，其他三位是女作家']];
+
+// 時間軸：[名稱, 年份]
+let TL=[
+ [['張我軍引發新舊文學論戰',1924],['賴和〈一桿稱仔〉發表',1926],['楊逵〈送報伕〉發表',1932],['龍瑛宗〈植有木瓜樹的小鎮〉得獎',1937]],
+ [['紀弦創辦《現代詩》',1953],['白先勇等人創辦《現代文學》',1960],['吳濁流創辦《台灣文藝》',1964],['鄉土文學論戰',1977]],
+ [['電影《窗外》（林青霞出道）',1973],['電影《汪洋中的一條船》',1978],['電影《原鄉人》',1980],['電影《魯冰花》',1989]],
+ [['楊逵出生',1906],['鍾肇政出生',1925],['黃春明出生',1935],['吳晟出生',1944]],
+ [['三毛《撒哈拉的故事》出版',1976],['廖輝英〈油麻菜籽〉得獎',1982],['齊邦媛《巨流河》出版',2009],['吳明益《單車失竊記》出版',2015]],
+ [['〈狂人日記〉發表',1918],['五四運動',1919],['魯迅《吶喊》出版',1923],['曹禺《雷雨》發表',1934]],
+ [['郭沫若《女神》出版',1921],['茅盾《子夜》出版',1933],['老舍《駱駝祥子》連載',1936],['錢鍾書《圍城》出版',1947]],
+ [['賴和〈一桿稱仔〉發表',1926],['吳濁流《亞細亞的孤兒》出版',1946],['白先勇《台北人》出版',1971],['李昂《殺夫》出版',1983]],
+ [['創世紀詩社成立',1954],['《現代文學》創刊',1960],['鄉土文學論戰',1977],['台灣解嚴',1987]],
+ [['魯迅出生',1881],['胡適出生',1891],['沈從文出生',1902],['張愛玲出生',1920]],
+ [['賴和出生',1894],['吳濁流出生',1900],['鍾理和出生',1915],['白先勇出生',1937]],
+ [['徐志摩過世',1931],['魯迅過世',1936],['胡適過世',1962],['張愛玲過世',1995]],
+ [['余光中出生',1928],['黃春明出生',1935],['三毛出生',1943],['龍應台出生',1952]],
+ [['《新青年》創刊',1915],['五四運動',1919],['台灣文化協會成立',1921],['台灣報紙廢除漢文欄',1937]]];
+
+const COLORS=['#ffc93c','#8fd3f4','#f7a8a0','#a8dba0','#c7b8f0','#ffb877','#f5e17a','#9fe0d0'];
+
+const GAMES=[
+ {id:'quiz',name:'文學問答',pic:'📖',desc:'作品、人物、筆名、生平、社團',bg:'var(--leaf)',run:quiz},
+ {id:'memory',name:'作家配作品',pic:'🃏',desc:'翻牌，把作家和作品配成對',bg:'var(--sky)',run:memory},
+ {id:'recall',name:'書單記憶',pic:'📚',desc:'記住幾本書，再找出來',bg:'var(--peach)',run:recall},
+ {id:'odd',name:'哪個不一樣',pic:'🤔',desc:'找出不同類的作家或作品',bg:'var(--lav)',run:odd},
+ {id:'timeline',name:'文學時光軸',pic:'⏳',desc:'把事件從早排到晚',bg:'var(--rose)',run:timeline},
+ {id:'who',name:'猜猜我是誰',pic:'🕵️',desc:'看線索，猜出是哪位作家',bg:'#ffe7a3',run:who},
+ {id:'plot',name:'故事猜書名',pic:'🎭',desc:'讀情節，說出是哪部作品',bg:'var(--peach)',run:plot},
+ {id:'fill',name:'書名辨真假',pic:'✏️',desc:'四個書名只有一個寫對',bg:'var(--leaf)',run:fill},
+ {id:'spell',name:'拼書名',pic:'🧩',desc:'把打散的字排成書名',bg:'var(--lav)',run:spell},
+ {id:'bubble',name:'吹泡泡',pic:'🫧',desc:'休息一下，輕鬆戳泡泡',bg:'var(--sky)',run:bubble},
+ {id:'math',grp:'num',name:'菜市場算算看',pic:'💰',desc:'買菜、找錢、打折',bg:'#ffe7a3',run:math},
+ {id:'digits',grp:'num',name:'號碼記憶',pic:'📞',desc:'記住一組電話號碼',bg:'var(--sky)',run:digits},
+ {id:'pattern',grp:'num',name:'接下去是多少',pic:'🔢',desc:'找出數字的規律',bg:'var(--leaf)',run:pattern},
+ {id:'timecalc',grp:'num',name:'時間算算看',pic:'⏰',desc:'幾點、吃藥、星期幾',bg:'var(--peach)',run:timecalc},
+ {id:'pairsum',grp:'num',name:'湊數字',pic:'➕',desc:'找出加起來剛好的兩個數',bg:'var(--lav)',run:pairsum},
+ {id:'compare',grp:'num',name:'大小比一比',pic:'⚖️',desc:'國字和數字混在一起比大小',bg:'var(--rose)',run:compare}];
+
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function choices(list,ans,onRight,note){let miss=0,done=false;
+ stage.insertAdjacentHTML('beforeend',`<div class="optg">${list.map(t=>`<button class="opt">${esc(t)}</button>`).join('')}</div>`);
+ stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(done)return;
+  if(b.textContent===ans){done=true;b.classList.add('ok');praise(onRight,note)}
+  else{soft(b);if(++miss>=2)[...stage.querySelectorAll('.opt')].find(x=>x.textContent===ans).classList.add('hint')}})}
+
+
+/* 不重複出題：每個題庫輪完一遍才會重來，關掉再開也接著出 */
+function deck(key,n){let o=null;try{o=JSON.parse(localStorage.getItem('fqdeck_'+key)||'null')}catch(e){}
+ if(!o||o.n!==n||!Array.isArray(o.d)||!o.d.length)o={n,d:shuffle([...Array(n).keys()])};
+ const i=o.d.pop();try{localStorage.setItem('fqdeck_'+key,JSON.stringify(o))}catch(e){}return i}
+function draw(key,arr){return arr[deck(key,arr.length)]}
+/* ---------- 文學問答 ---------- */
+function quiz(){
+ const [cat,q,a,wr]=draw('quiz',QS);
+ tell(q);stage.innerHTML=`<div class="chip">${cat}</div>`;
+ choices(shuffle([a,...wr]),a,quiz);}
+
+/* ---------- 作家配作品 ---------- */
+function memory(){
+ const pairs=st.lv?8:6,set=pick(PAIRS,pairs);
+ const deck=shuffle(set.flatMap((p,i)=>[{t:p[0],k:i,l:'作家'},{t:p[1],k:i,l:'作品'}]));
+ let open=[],lock=false,got=0;
+ tell(`翻開兩張，把作家和他的作品配成一對，共 ${pairs} 對`);
+ stage.innerHTML=`<div class="cards tc" style="grid-template-columns:repeat(4,1fr)">${deck.map((c,i)=>`<button class="card back ${c.l==='作家'?'au':'wk'}" data-i="${i}"><small>${c.l}</small><b>${esc(c.t)}</b></button>`).join('')}</div>`;
+ stage.querySelectorAll('.card').forEach(b=>b.onclick=()=>{
+  if(lock||got===pairs||!b.classList.contains('back'))return;
+  b.classList.remove('back');open.push(b);speak(deck[b.dataset.i].t.replace(/[《》〈〉]/g,''));
+  if(open.length<2)return;
+  const [a,c]=open;open=[];const A=deck[a.dataset.i],C=deck[c.dataset.i];
+  if(A.k===C.k&&A.l!==C.l){a.classList.add('ok');c.classList.add('ok');got++;chime();
+   if(got===pairs)setTimeout(()=>praise(memory,'全部配對完成'),500);}
+  else{lock=true;setTimeout(()=>{a.classList.add('back');c.classList.add('back');lock=false},1800)}
+ })}
+
+/* ---------- 書單記憶 ---------- */
+function recall(){
+ const k=st.lv?5:3,total=st.lv?10:8,all=pick(PAIRS,total),want=all.slice(0,k);let found=0,miss=0;
+ tell(`請記住這 ${k} 本書和作者，記好了就按下面的按鈕`);
+ stage.innerHTML=`<div class="optg">${want.map(p=>`<div class="opt book">${esc(p[1])}<small>${esc(p[0])}</small></div>`).join('')}</div><button class="go" id="ready">我記好了</button>`;
+ speak('請記住：'+want.map(p=>p[0]+'的'+p[1].replace(/[《》〈〉]/g,'')).join('、'));
+ $('#ready').onclick=()=>{
+  tell(`剛剛的 ${k} 本書是哪些？把它們點出來`);
+  stage.innerHTML=`<div class="optg">${shuffle(all).map(p=>`<button class="opt" data-k="${esc(p[1])}">${esc(p[1])}</button>`).join('')}</div>`;
+  stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+   if(b.classList.contains('ok')||found>=k)return;
+   if(want.some(p=>p[1]===b.dataset.k)){b.classList.remove('hint');b.classList.add('ok');chime();
+    if(++found===k)setTimeout(()=>praise(recall,'是 '+want.map(p=>p[0]).join('、')+' 的作品'),400)}
+   else{soft(b);if(++miss%3===0){const left=want.find(p=>![...stage.querySelectorAll('.opt.ok')].some(x=>x.dataset.k===p[1]));
+    [...stage.querySelectorAll('.opt')].find(x=>x.dataset.k===left[1]).classList.add('hint')}}
+  })}}
+
+/* ---------- 哪個不一樣 ---------- */
+function odd(){
+ const [same,diff,why]=draw('odd',ODD);
+ tell('哪一個和其他的不一樣？');stage.innerHTML='';
+ choices(shuffle([...same,diff]),diff,odd,why);}
+
+/* ---------- 文學時光軸 ---------- */
+function timeline(){
+ const set=draw('tl',TL);
+ const order=set.slice().sort((a,b)=>a[1]-b[1]);let idx=0,miss=0;
+ tell('哪一件事最早？從最早的開始依序點');
+ stage.innerHTML=`<div class="optg">${shuffle(set).map(e=>`<button class="opt" data-y="${e[1]}">${esc(e[0])}<small></small></button>`).join('')}</div>`;
+ stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(b.classList.contains('ok')||idx>=order.length)return;
+  if(+b.dataset.y===order[idx][1]&&b.firstChild.textContent===order[idx][0]){
+   b.classList.remove('hint');b.classList.add('ok');idx++;miss=0;chime();
+   b.querySelector('small').textContent=`第 ${idx} ・ ${b.dataset.y} 年`;
+   if(idx===order.length)setTimeout(()=>praise(timeline,order.map(e=>e[1]).join(' → ')),600)}
+  else{soft(b);if(++miss>=2)[...stage.querySelectorAll('.opt')].find(x=>x.firstChild.textContent===order[idx][0]).classList.add('hint')}
+ })}
+
+/* ---------- 猜猜我是誰 ---------- */
+let WHO=[
+ ['瓊瑤',['我的先生創辦了皇冠出版社','林青霞的第一部電影改編自我的小說','我寫了《還珠格格》'],['三毛','林海音','席慕蓉']],
+ ['柏楊',['我的本名叫郭衣洞','我曾經因為翻譯《大力水手》漫畫入獄','我寫了《醜陋的中國人》'],['李敖','龍應台','梁實秋']],
+ ['林語堂',['我把 humor 翻譯成「幽默」','我發明過中文打字機','我寫了《京華煙雲》'],['胡適','梁實秋','林海音']],
+ ['吳晟',['我住在彰化溪州','大家叫我「農民詩人」','我寫了詩集《吾鄉印象》'],['余光中','向陽','鄭愁予']],
+ ['席慕蓉',['我也是一位畫家','我的祖籍是蒙古','我寫了詩集《七里香》'],['張曉風','三毛','琦君']],
+ ['楊牧',['我的家鄉在花蓮','我早年的筆名叫葉珊','我寫過散文《奇萊前書》'],['余光中','洛夫','周夢蝶']],
+ ['李昂',['我的本名叫施淑端','作家施叔青是我的姊姊','我寫了《殺夫》'],['廖輝英','蕭麗紅','朱天心']],
+ ['葉石濤',['我住在台南','我在白色恐怖時期坐過牢','我寫了《台灣文學史綱》'],['鍾肇政','吳濁流','李喬']],
+ ['周夢蝶',['我在台北武昌街擺過書攤','大家叫我「孤獨國主」','我的第一本詩集叫《孤獨國》'],['紀弦','洛夫','瘂弦']],
+ ['林清玄',['我的家鄉在高雄旗山','我寫過很多帶有佛教味道的散文','我寫了《菩提》系列'],['張曉風','王鼎鈞','簡媜']],
+ ['齊邦媛',['我在台大外文系教過書','我把很多台灣文學翻譯成英文','我寫了回憶錄《巨流河》'],['林海音','聶華苓','琦君']],
+ ['侯文詠',['我原本是麻醉科醫生','我寫過《頑皮故事集》','我寫了醫院小說《白色巨塔》'],['吳念真','張大春','黃春明']],
+ ['吳念真',['我在瑞芳的礦區長大','我寫過很多電影劇本','我自編自導了電影《多桑》'],['黃春明','侯文詠','小野']],
+ ['魯迅',['我原本到日本是去學醫的','我寫了〈阿Q正傳〉和〈孔乙己〉','我的本名叫周樹人'],['胡適','老舍','郁達夫']],
+ ['老舍',['我是滿族人','我寫過話劇《茶館》','我小說的主角祥子在北平拉車'],['曹禺','巴金','沈從文']],
+ ['沈從文',['我的家鄉在湖南鳳凰','晚年我專心研究中國古代服飾','我寫了《邊城》，女主角叫翠翠'],['老舍','蕭紅','錢鍾書']],
+ ['張愛玲',['我晚年住在美國洛杉磯','我的本名叫張煐','我寫了《傾城之戀》和《金鎖記》'],['冰心','蕭紅','三毛']],
+ ['徐志摩',['我屬於新月派','我因為飛機失事過世','我寫了〈再別康橋〉'],['聞一多','胡適','郭沫若']],
+ ['胡適',['我大力提倡白話文','我晚年擔任中央研究院院長','我寫了第一本白話新詩集《嘗試集》'],['魯迅','陳獨秀','梁實秋']],
+ ['錢鍾書',['我的妻子楊絳也是作家','我寫過學術巨著《管錐編》','我寫了小說《圍城》'],['林語堂','巴金','沈從文']],
+ ['巴金',['我的本名叫李堯棠','我也寫過「愛情三部曲」','我寫了《家》、《春》、《秋》'],['茅盾','老舍','曹禺']],
+ ['賴和',['我的本業是醫生','我住在彰化','大家叫我「台灣新文學之父」'],['楊逵','吳濁流','鍾理和']],
+ ['楊逵',['我晚年在台中經營東海花園','我曾經被關在綠島','我寫了〈送報伕〉'],['賴和','吳濁流','鍾理和']],
+ ['鍾理和',['我是客家人，紀念館在美濃','我和妻子因為同姓，婚姻曾被家人反對','我寫了〈原鄉人〉和《笠山農場》'],['鍾肇政','李喬','吳濁流']],
+ ['吳濁流',['我當過老師，也當過記者','我創辦了《台灣文藝》雜誌','我用日文寫了《亞細亞的孤兒》'],['賴和','楊逵','鍾肇政']],
+ ['黃春明',['我的家鄉在宜蘭羅東','我創辦了黃大魚兒童劇團','我寫了〈兒子的大玩偶〉和〈看海的日子〉'],['王禎和','陳映真','白先勇']],
+ ['白先勇',['我的父親是一位將軍','我在台大和同學創辦了《現代文學》','我寫了《台北人》和《孽子》'],['王文興','余光中','陳映真']],
+ ['余光中',['我是藍星詩社的成員','我晚年在高雄中山大學教書','大家叫我「鄉愁詩人」'],['洛夫','鄭愁予','瘂弦']],
+ ['三毛',['我的本名叫陳平','我的丈夫荷西是西班牙人','我寫了《撒哈拉的故事》'],['瓊瑤','林海音','琦君']],
+ ['林海音',['我曾經主編聯合報副刊','我小時候在北京長大','我寫了《城南舊事》'],['琦君','張愛玲','冰心']],
+ ['梁實秋',['我曾經和魯迅打過筆仗','我一個人翻譯了莎士比亞全集','我寫了《雅舍小品》'],['林語堂','胡適','余光中']],
+ ['洛夫',['我在左營和朋友創辦了創世紀詩社','我寫過長詩《石室之死亡》','大家叫我「詩魔」'],['瘂弦','余光中','周夢蝶']],
+ ['鍾肇政',['我是客家人，住在桃園龍潭','我寫了「台灣人三部曲」','我的《魯冰花》被拍成電影'],['鍾理和','李喬','黃春明']]];
+function who(){
+ const [ans,clues,wr]=draw('who',WHO);let shown=1,miss=0;
+ tell('猜猜我是誰？');
+ stage.innerHTML=`<div class="clues" id="clues"></div><button class="again" id="more">再給一個線索</button>`;
+ const showClues=()=>{$('#clues').innerHTML=clues.slice(0,shown).map((c,i)=>`<div class="clue"><b>線索 ${i+1}</b>${esc(c)}</div>`).join('');
+  $('#more').style.visibility=shown<clues.length?'visible':'hidden';speak(clues[shown-1])};
+ showClues();$('#more').onclick=()=>{if(shown<clues.length){shown++;showClues()}};
+ stage.insertAdjacentHTML('beforeend',`<div class="optg">${shuffle([ans,...wr]).map(t=>`<button class="opt">${esc(t)}</button>`).join('')}</div>`);
+ stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(stage.querySelector('.opt.ok'))return;
+  if(b.textContent===ans){b.classList.add('ok');praise(who,shown===1?'只看一個線索就猜到了':'')}
+  else{soft(b);if(shown<clues.length){shown++;showClues()}else if(++miss>=1)[...stage.querySelectorAll('.opt')].find(x=>x.textContent===ans).classList.add('hint')}})}
+
+/* ---------- 故事猜書名 ---------- */
+let PLOTS=[
+ ['女孩在重男輕女的家庭長大，母親說女孩像種子，落到哪裡就長到哪裡','〈油麻菜籽〉'],
+ ['阿蒼騎腳踏車要把魚帶回山上給爺爺，魚卻在路上掉了','〈魚〉'],
+ ['靠打鑼報消息過活的憨欽仔，工作被宣傳車搶走了','〈鑼〉'],
+ ['客家人彭阿強一家，到苗栗山區艱苦開墾','《寒夜》'],
+ ['三個台灣家族橫跨百年，其中一位主角是台灣早期的女醫師','《浪淘沙》'],
+ ['被石頭壓住的玫瑰，仍然從縫隙裡開出花來','〈壓不扁的玫瑰〉'],
+ ['從東北的巨流河到台灣的啞口海，一位女教授回顧一生','《巨流河》'],
+ ['為了尋找父親失蹤的腳踏車，牽出戰爭年代的故事','《單車失竊記》'],
+ ['被父親趕出家門的少年阿青，在台北新公園找到一群同伴','《孽子》'],
+ ['錢夫人到台北參加宴會，聽到崑曲，想起南京的往日風光','〈遊園驚夢〉'],
+ ['花蓮的地方人士，急著訓練吧女迎接美國大兵','《玫瑰玫瑰我愛你》'],
+ ['一位女子跟著西班牙丈夫，到沙漠裡生活','《撒哈拉的故事》'],
+ ['一位人力車夫想買一輛自己的車，努力了三次都失敗','《駱駝祥子》'],
+ ['湘西小鎮，擺渡的老人和孫女翠翠相依為命','《邊城》'],
+ ['留學回國的方鴻漸，婚姻和工作都像被困在城裡','《圍城》'],
+ ['大家族裡三兄弟，老三覺慧勇敢反抗舊家庭','《家》'],
+ ['一個人覺得身邊的人都想吃他，日記裡寫滿恐懼','〈狂人日記〉'],
+ ['被人欺負，卻總用「精神勝利法」安慰自己的小人物','〈阿Q正傳〉'],
+ ['咸亨酒店裡，穿長衫卻站著喝酒的落魄讀書人','〈孔乙己〉'],
+ ['香港淪陷，反而成全了一對男女的婚姻','《傾城之戀》'],
+ ['周家和魯家兩代恩怨，在一個雷雨夜真相大白','《雷雨》'],
+ ['北京一間老茶館，演出三個時代的人情變化','《茶館》'],
+ ['東北小城的童年回憶，有慈愛的祖父和後花園','《呼蘭河傳》'],
+ ['曹七巧被黃金鎖住了一生，也毀了兒女','《金鎖記》'],
+ ['台灣青年胡太明，在台灣、日本、大陸都找不到歸屬','《亞細亞的孤兒》'],
+ ['菜販秦得參的秤，被日本警察故意折斷','〈一桿稱仔〉'],
+ ['台灣青年到東京送報，被老闆剝削','〈送報伕〉'],
+ ['父親扮成小丑掛看板，卸了妝兒子卻認不得他','〈兒子的大玩偶〉'],
+ ['白梅回到漁村，想生一個孩子重新做人','〈看海的日子〉'],
+ ['工人被美軍的車撞斷腿，全家第一次吃到蘋果','〈蘋果的滋味〉'],
+ ['很會畫畫的窮孩子古阿明，比賽名額卻被有權勢人家的孩子拿走','《魯冰花》'],
+ ['耳聾的萬發，為了一輛牛車只好忍氣吞聲','〈嫁妝一牛車〉'],
+ ['小英子在北京城南，看見大人世界的悲歡離合','《城南舊事》'],
+ ['從大陸來台的人在台北懷念過去，像永遠不老的尹雪艷','《台北人》'],
+ ['林市長期被屠夫丈夫陳江水虐待，最後殺了他','《殺夫》'],
+ ['鹿港女孩貞觀的成長與初戀','《千江有水千江月》'],
+ ['美濃山上的農場，一對同姓男女相戀','《笠山農場》']];
+function plot(){
+ const [p,a]=draw('plot',PLOTS),wr=pick(PLOTS.filter(x=>x[1]!==a),3).map(x=>x[1]);
+ tell('這是哪一部作品的故事？');
+ stage.innerHTML=`<div class="clue big">${esc(p)}</div>`;speak(p);
+ choices(shuffle([a,...wr]),a,plot,a+' 的作者是 '+(PAIRS.find(x=>x[1]===a)||WORKBY[a]||['']) [0]);}
+let WORKBY={'〈油麻菜籽〉':['廖輝英'],'〈魚〉':['黃春明'],'〈鑼〉':['黃春明'],'〈壓不扁的玫瑰〉':['楊逵'],'《孽子》':['白先勇'],'〈遊園驚夢〉':['白先勇'],'《玫瑰玫瑰我愛你》':['王禎和'],'《浪淘沙》':['東方白'],'〈阿Q正傳〉':['魯迅'],'〈狂人日記〉':['魯迅'],'〈孔乙己〉':['魯迅'],'《茶館》':['老舍'],'《金鎖記》':['張愛玲'],'〈看海的日子〉':['黃春明'],'〈蘋果的滋味〉':['黃春明']};
+
+/* ---------- 書名辨真假 + 拼書名 共用資料 ---------- */
+// [正確書名, 作者, 三個以假亂真的書名]
+let FAKE=[
+ ['吾鄉印象','吳晟',['故鄉印象','吾鄉記憶','吾土印象']],
+ ['七里香','席慕蓉',['十里香','七里花','七里芳']],
+ ['左手的繆思','余光中',['右手的繆思','左手的詩神','左手的謬思']],
+ ['孤獨國','周夢蝶',['寂寞國','孤獨城','孤單國']],
+ ['油麻菜籽','廖輝英',['油菜花籽','芝麻菜籽','油麻菜子']],
+ ['地毯的那一端','張曉風',['地毯的另一端','紅毯的那一端','地毯的這一端']],
+ ['汪洋中的一條船','鄭豐喜',['汪洋中的一艘船','海洋中的一條船','汪洋裡的一條船']],
+ ['巨流河','齊邦媛',['巨浪河','大流河','巨流江']],
+ ['單車失竊記','吳明益',['單車遺失記','腳踏車失竊記','單車失蹤記']],
+ ['孽子','白先勇',['逆子','孽兒','浪子']],
+ ['玫瑰玫瑰我愛你','王禎和',['玫瑰玫瑰我想你','薔薇薔薇我愛你','玫瑰玫瑰你愛我']],
+ ['我愛黑眼珠','七等生',['我愛黑眼睛','我愛大眼珠','我戀黑眼珠']],
+ ['小太陽','子敏',['小月亮','大太陽','小陽光']],
+ ['打牛湳村','宋澤萊',['打牛南村','鬥牛湳村','打牛湳莊']],
+ ['滾滾紅塵','三毛',['滾滾紅沙','滾滾凡塵','茫茫紅塵']],
+ ['駱駝祥子','老舍',['駱駝翔子','駱駝祥仔','落駝祥子']],
+ ['呼蘭河傳','蕭紅',['呼蘭江傳','呼嵐河傳','呼蘭河記']],
+ ['傾城之戀','張愛玲',['傾國之戀','傾城之愛','情城之戀']],
+ ['金鎖記','張愛玲',['金鎖錄','金鑰記','金鏈記']],
+ ['邊城','沈從文',['邊鎮','邊村','遍城']],
+ ['狂人日記','魯迅',['狂人手記','瘋人日記','狂人週記']],
+ ['阿Q正傳','魯迅',['阿Q外傳','阿Q列傳','阿Q新傳']],
+ ['朝花夕拾','魯迅',['朝花夕採','晨花夕拾','朝花暮拾']],
+ ['京華煙雲','林語堂',['京華雲煙','京城煙雲','金華煙雲']],
+ ['再別康橋','徐志摩',['再會康橋','再別劍橋','重別康橋']],
+ ['莎菲女士的日記','丁玲',['莎菲小姐的日記','沙菲女士的日記','莎菲女士的手記']],
+ ['雅舍小品','梁實秋',['雅舍小記','雅室小品','雅舍散品']],
+ ['亞細亞的孤兒','吳濁流',['亞細亞的孤女','亞西亞的孤兒','亞細亞之孤兒']],
+ ['一桿稱仔','賴和',['一把稱仔','一桿秤子','一枝稱仔']],
+ ['送報伕','楊逵',['送報夫','送報童','送信伕']],
+ ['原鄉人','鍾理和',['故鄉人','原鄉客','源鄉人']],
+ ['笠山農場','鍾理和',['笠山牧場','立山農場','笠山農莊']],
+ ['魯冰花','鍾肇政',['魯冰草','盧冰花','魯水花']],
+ ['千江有水千江月','蕭麗紅',['千山有水千江月','千江有月千江水','千江流水千江月']],
+ ['城南舊事','林海音',['城北舊事','城南往事','城南故事']],
+ ['撒哈拉的故事','三毛',['撒哈拉的歲月','撒哈拉之故事','沙哈拉的故事']],
+ ['嫁妝一牛車','王禎和',['嫁妝牛一車','嫁妝一驢車','聘禮一牛車']],
+ ['將軍族','陳映真',['將軍家','將軍們','將君族']],
+ ['桑青與桃紅','聶華苓',['桑青與桃花','桑紅與桃青','桑青和桃紅']],
+ ['野火集','龍應台',['野火篇','原火集','野火錄']],
+ ['兒子的大玩偶','黃春明',['兒子的小玩偶','孩子的大玩偶','兒子的大木偶']],
+ ['看海的日子','黃春明',['看海的時光','望海的日子','看海的那天']],
+ ['蘋果的滋味','黃春明',['蘋果的味道','蘋果的香味','橘子的滋味']],
+ ['青番公的故事','黃春明',['青番伯的故事','青蕃公的故事','青番公的傳說']],
+ ['溺死一隻老貓','黃春明',['淹死一隻老貓','溺死一隻老狗','溺死一隻黑貓']],
+ ['莎喲娜啦．再見','黃春明',['莎喲娜拉．再見','沙喲娜啦．再見','莎喲娜啦．再會']]];
+const strip=t=>t.replace(/[《》〈〉．]/g,'');
+
+/* ---------- 書名辨真假 ---------- */
+function fill(){
+ const [t,au,wr]=draw('fake',FAKE);
+ tell('四個書名裡，只有一個是對的，是哪一個？');
+ stage.innerHTML=st.lv?'<div class="chip">進階：不給作者提示</div>':`<div class="chip">作者：${esc(au)}</div>`;
+ choices(shuffle([t,...wr]),t,fill,'這是'+au+'的作品');}
+
+/* ---------- 拼書名 ---------- */
+function spell(){
+ const [title,au,wr]=draw('spell'+st.lv,FAKE.filter(x=>{const n=strip(x[0]).length;return st.lv?n>=4:n>=3&&n<=6})),t=strip(title).split('');let pos=0,miss=0;
+ // 干擾字取自以假亂真的書名，長得像、音相近，最容易混淆
+ let decoy=[...new Set(wr.join('').replace(/[．Q]/g,'').split(''))].filter(c=>!t.includes(c));
+ decoy=shuffle(decoy).slice(0,st.lv?4:2);
+ const tiles=shuffle([...t,...decoy]);
+ tell(st.lv?`把字排成一部 ${t.length} 個字的作品，小心有假字`:`把字排成${au}的一部作品，裡面混了假字`);
+ stage.innerHTML=`<div class="slots">${t.map(()=>'<span class="slot"></span>').join('')}</div><div class="tiles">${tiles.map(c=>`<button class="tile2">${esc(c)}</button>`).join('')}</div>`;
+ const slots=stage.querySelectorAll('.slot');
+ stage.querySelectorAll('.tile2').forEach(b=>b.onclick=()=>{
+  if(b.disabled||pos>=t.length)return;
+  if(b.textContent===t[pos]){b.disabled=true;b.classList.remove('hint');slots[pos].textContent=t[pos];pos++;miss=0;chime();
+   if(pos===t.length)setTimeout(()=>praise(spell,au+'的'+title),400)}
+  else{soft(b);if(++miss>=2)[...stage.querySelectorAll('.tile2')].find(x=>!x.disabled&&x.textContent===t[pos]).classList.add('hint')}})}
+
+/* ---------- 數字動腦 ---------- */
+const RN=(a,b,s=1)=>a+s*Math.floor(Math.random()*(Math.floor((b-a)/s)+1));
+const WD=['日','一','二','三','四','五','六'];
+function four(ans,cands){const set=new Set([ans]);for(const c of shuffle(cands)){if(set.size>=4)break;if(c>0&&c!==ans)set.add(c)}
+ let k=1;while(set.size<4){if(ans+k>0)set.add(ans+k);if(set.size<4&&ans-k>0)set.add(ans-k);k++}return shuffle([...set])}
+function zh(n){const d='零一二三四五六七八九';if(n<10)return d[n];if(n<20)return '十'+(n%10?d[n%10]:'');
+ if(n<100)return d[Math.floor(n/10)]+'十'+(n%10?d[n%10]:'');const h=Math.floor(n/100),r=n%100,s=(h===2?'兩':d[h])+'百';
+ if(!r)return s;if(r<10)return s+'零'+d[r];return s+(r<20?'一'+zh(r):zh(r))}
+
+/* 菜市場算算看 */
+const GOODS=[['高麗菜','顆'],['雞蛋','盒'],['豆腐','塊'],['香蕉','把'],['吳郭魚','條'],['米粉','包'],['豬肉','斤'],['芭樂','斤'],['地瓜葉','把'],['肉粽','顆']];
+function math(){
+ const g=GOODS[RN(0,GOODS.length-1)],g2=GOODS[RN(0,GOODS.length-1)],t=RN(0,st.lv?3:2);let q,ans,why,c;
+ if(t===0){const p=RN(15,st.lv?95:45,5),n=RN(2,st.lv?5:3);q=`${g[0]}一${g[1]} ${p} 元，買 ${n} ${g[1]}要多少錢？`;ans=p*n;why=`${p} × ${n} = ${ans}`;c=[ans+p,ans-p,ans+10,ans-10,ans+5]}
+ else if(t===1){const pay=st.lv?[500,1000][RN(0,1)]:100,cost=RN(15,st.lv?pay-15:85,5);q=`買${g[0]}花了 ${cost} 元，拿 ${pay} 元付錢，要找多少錢？`;ans=pay-cost;why=`${pay} − ${cost} = ${ans}`;c=[ans+10,ans-10,ans+5,ans-5,ans+100]}
+ else if(t===2){const a=RN(15,st.lv?90:50,5),b=RN(15,st.lv?90:50,5),x=st.lv?RN(10,60,5):0;
+  q=`${g[0]} ${a} 元、${g2[0]==g[0]?'豆漿':g2[0]} ${b} 元${x?`、蔥 ${x} 元`:''}，一共多少錢？`;ans=a+b+x;why=[a,b,x].filter(v=>v).join(' + ')+` = ${ans}`;c=[ans+10,ans-10,ans+5,ans-5]}
+ else{const off=[8,9][RN(0,1)],p=off===8?RN(2,10)*50:RN(5,40)*10;q=`一件衣服原價 ${p} 元，打 ${off} 折要付多少錢？`;ans=p*off/10;why=`${p} × 0.${off} = ${ans}`;c=[ans+10,ans-10,p-off*10,ans+50,ans-50]}
+ tell(q);stage.innerHTML='<div class="chip">菜市場</div>';
+ choices(four(ans,c).map(v=>v+' 元'),ans+' 元',math,why)}
+
+/* 號碼記憶 */
+function digits(){
+ const n=st.lv?7:5;let d=String(RN(1,9));while(d.length<n)d+=RN(0,9);
+ const fmt=s=>n===5?s.slice(0,2)+'-'+s.slice(2):s.slice(0,3)+'-'+s.slice(3);
+ const mut=s=>{const a=s.split(''),t=RN(0,2),i=RN(0,a.length-2);if(t===0)[a[i],a[i+1]]=[a[i+1],a[i]];else{const j=t===1?i:a.length-1;a[j]=String((+a[j]+RN(1,8))%10)}return a.join('')};
+ const set=new Set([d]);let guard=0;while(set.size<4&&guard++<50)set.add(mut(d));
+ tell(`請記住這組 ${n} 個數字的號碼，記好了按下面的按鈕`);
+ stage.innerHTML=`<div class="target ttl num">${fmt(d)}</div><button class="go" id="ready">我記好了</button>`;
+ speak(d.split('').join('，'));
+ $('#ready').onclick=()=>{tell('剛剛的號碼是哪一個？');stage.innerHTML='';choices(shuffle([...set].map(fmt)),fmt(d),digits)}}
+
+/* 接下去是多少 */
+function pattern(){
+ const G=[
+  ()=>{const d=RN(2,9),s=RN(1,20);return[[s,s+d,s+2*d,s+3*d],s+4*d,`每次加 ${d}`]},
+  ()=>{const d=[10,20,25,50][RN(0,3)],s=RN(1,5)*d;return[[s,s+d,s+2*d,s+3*d],s+4*d,`每次加 ${d}`]},
+  ()=>{const d=RN(2,9),s=RN(5,12)*d;return[[s,s-d,s-2*d,s-3*d],s-4*d,`每次減 ${d}`]},
+  ()=>{const s=RN(1,4);return[[s,2*s,4*s,8*s],16*s,'每次乘以 2']}];
+ const H=[
+  ()=>{const k=RN(1,4);return[[k,k+1,k+2,k+3].map(x=>x*x),(k+4)**2,`${k}×${k}、${k+1}×${k+1}、${k+2}×${k+2}…`]},
+  ()=>{const s=RN(1,9);return[[s,s+1,s+3,s+6],s+10,'依序多加 1、2、3、4']},
+  ()=>{const a=RN(2,5),b=RN(6,10),s=RN(1,10);return[[s,s+a,s+a+b,s+2*a+b],s+2*a+2*b,`輪流加 ${a}、加 ${b}`]},
+  ()=>{const s=RN(1,3);return[[s,3*s,9*s,27*s],81*s,'每次乘以 3']},
+  ()=>{const s=RN(60,100);return[[s,s-1,s-3,s-6],s-10,'依序多減 1、2、3、4']}];
+ const pool=st.lv?[...G,...H,...H]:G,[seq,ans,why]=pool[RN(0,pool.length-1)]();
+ const step=seq[3]-seq[2];
+ tell('接下去是多少？');stage.innerHTML=`<div class="target seq">${seq.join('、')}、？</div>`;
+ choices(four(ans,[ans+1,ans-1,ans+2,ans-2,seq[3]+step*2,ans+5,ans-5,ans+10]).map(String),String(ans),pattern,why)}
+
+/* 時間算算看 */
+function fmtT(h,m=0){h=((h%24)+24)%24;const pre=h<5?'凌晨':h<11?'早上':h<13?'中午':h<18?'下午':'晚上',hh=h%12||12;return `${pre} ${hh} 點${m===30?'半':m?` ${m} 分`:''}`}
+function fmtD(min){const h=Math.floor(min/60),m=min%60;return h?`${h} 小時${m?'半':''}`:'半小時'}
+function timecalc(){
+ const t=RN(0,3);let q,ansS,opts,why='';
+ if(t===0){const h=RN(7,st.lv?16:13),m=st.lv?RN(0,1)*30:0,ah=RN(1,st.lv?5:3),am=st.lv?RN(0,1)*30:0,tot=h*60+m+ah*60+am;
+  q=`現在是${fmtT(h,m)}，再過 ${ah} 小時${am?'半':''}，是幾點？`;
+  const mins=four(tot,[tot+30,tot-30,tot+60,tot-60,tot+120]);opts=mins.map(v=>fmtT(Math.floor(v/60),v%60));ansS=fmtT(Math.floor(tot/60),tot%60)}
+ else if(t===1){const x=[4,6,8][RN(0,2)],s=RN(6,8),k=st.lv?3:2,a=s+(k-1)*x;
+  q=`醫生說每 ${x} 小時吃一次藥。${fmtT(s)}吃了第一次，第 ${k} 次要在幾點吃？`;
+  opts=four(a,[a+1,a-1,a+2,a-2,a+x]).map(v=>fmtT(v));ansS=fmtT(a);why=`${fmtT(s)}再加 ${(k-1)*x} 小時`}
+ else if(t===2){const w=new Date().getDay(),n=RN(2,st.lv?20:9),a=(w+n)%7;
+  q=`今天是星期${WD[w]}，${n} 天後是星期幾？`;ansS='星期'+WD[a];
+  opts=shuffle([a,...shuffle([0,1,2,3,4,5,6].filter(x=>x!==a)).slice(0,3)]).map(x=>'星期'+WD[x]);why=n>=7?`過了 ${Math.floor(n/7)} 個星期又 ${n%7} 天`:''}
+ else{const s=RN(18,21),len=RN(1,st.lv?6:4)*30,e=s*60+len;
+  q=`連續劇從${fmtT(s)}演到${fmtT(Math.floor(e/60),e%60)}，一共演了多久？`;ansS=fmtD(len);
+  opts=four(len,[len+30,len-30,len+60,len-60].filter(v=>v>=30&&v%30===0)).filter(v=>v%30===0).map(fmtD);
+  if(new Set(opts).size<4)opts=[...new Set([ansS,'半小時','1 小時','1 小時半','2 小時','2 小時半','3 小時'])].slice(0,4)}
+ tell(q);stage.innerHTML='<div class="chip">時間</div>';
+ choices(shuffle([...new Set(opts)]),ansS,timecalc,why)}
+
+/* 湊數字 */
+function pairsum(){
+ const T=st.lv?100:[10,20,50,100][RN(0,3)],step=(!st.lv&&T>=50)?5:1,n=st.lv?8:6;
+ const a=RN(step,T-step,step),nums=[a,T-a];
+ let guard=0;while(nums.length<n&&guard++<200){const v=RN(step,T-step,step);if(!nums.includes(v)&&!nums.includes(T-v))nums.push(v)}
+ const list=shuffle(nums);let sel=null,miss=0,done=false;
+ tell(`哪兩個數字加起來剛好是 ${T}？`);
+ stage.innerHTML=`<div class="chip">目標 ${T}</div><div class="optg">${list.map(v=>`<button class="opt" data-v="${v}">${v}</button>`).join('')}</div>`;
+ stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(done)return;
+  if(!sel){sel=b;b.classList.add('sel');return}
+  if(sel===b){b.classList.remove('sel');sel=null;return}
+  const x=+sel.dataset.v,y=+b.dataset.v;
+  if(x+y===T){done=true;sel.classList.add('ok');b.classList.add('ok');praise(pairsum,`${x} + ${y} = ${T}`)}
+  else{const s=sel;s.classList.remove('sel');soft(b);soft(s);sel=null;
+   if(++miss>=3)stage.querySelectorAll(`.opt[data-v="${a}"],.opt[data-v="${T-a}"]`).forEach(e=>e.classList.add('hint'))}})}
+
+/* 大小比一比 */
+function compare(){
+ const vals=new Set();while(vals.size<4)vals.add(st.lv?RN(100,999):RN(10,99));
+ const arr=[...vals],cz=new Set(pick([0,1,2,3],st.lv?3:2));
+ const shown=arr.map((v,i)=>({v,t:cz.has(i)?zh(v):String(v)}));
+ const order=arr.slice().sort((x,y)=>x-y);let idx=0,miss=0;
+ tell('有國字也有數字，從最小的開始依序點到最大');
+ stage.innerHTML=`<div class="optg">${shuffle(shown).map(e=>`<button class="opt" data-v="${e.v}">${e.t}<small></small></button>`).join('')}</div>`;
+ stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(b.classList.contains('ok')||idx>=order.length)return;
+  if(+b.dataset.v===order[idx]){b.classList.remove('hint');b.classList.add('ok');idx++;miss=0;chime();b.querySelector('small').textContent=`第 ${idx} 小 ・ ${b.dataset.v}`;
+   if(idx===order.length)setTimeout(()=>praise(compare,order.join(' < ')),600)}
+  else{soft(b);if(++miss>=2)stage.querySelector(`.opt[data-v="${order[idx]}"]`).classList.add('hint')}})}
+
+/* ---------- 吹泡泡 ---------- */
+function bubble(){
+ let popped=0;tell('休息一下，看到泡泡輕輕點一下');
+ stage.innerHTML='<div class="pond" id="pond"></div><div class="count" id="cnt">戳破 0 個</div>';
+ const pond=$('#pond');
+ const spawn=()=>{if(pond.childElementCount>=7)return;const b=document.createElement('button');b.className='bub';b.setAttribute('aria-label','泡泡');
+  const sz=110+Math.random()*60;b.style.width=b.style.height=sz+'px';
+  b.style.left=Math.random()*(pond.clientWidth-sz)+'px';b.style.setProperty('--c',COLORS[Math.random()*COLORS.length|0]+'aa');
+  b.style.animationDuration=9+Math.random()*4+'s';
+  b.onanimationend=()=>b.remove();
+  b.onpointerdown=()=>{if(b.classList.contains('pop'))return;b.classList.add('pop');chime();popped++;$('#cnt').textContent=`戳破 ${popped} 個`;
+   if(popped%10===0)speak(`已經 ${popped} 個了`)};
+  pond.appendChild(b)};
+ spawn();st.timer=setInterval(spawn,1300)}
+
+/* ---------- 畫面切換 ---------- */
+function stars(){$('#stars').textContent=st.stars?`今天已經得到 ${st.stars} 顆星星 ⭐`:'選一個遊戲開始吧！'}
+function opts(){$('#voiceBtn b').textContent=st.voice?'開':'關';$('#lvBtn b').textContent=st.lv?'進階':'一般'}
+const tileHTML=g=>`<button class="tile" data-g="${g.id}" style="background:${g.bg}"><span class="pic">${g.pic}</span><div><strong>${g.name}</strong><span>${g.desc}</span></div></button>`;
+$('#tiles').innerHTML=GAMES.filter(g=>!g.grp).map(tileHTML).join('');
+$('#tiles2').innerHTML=GAMES.filter(g=>g.grp==='num').map(tileHTML).join('');
+function stop(){clearInterval(st.timer);st.timer=null;st.game=null;try{if(window.AndroidTTS)AndroidTTS.stop();else speechSynthesis.cancel()}catch(e){}}
+function goHome(){stop();$('#play').style.display='none';$('#homeView').style.display='block';$('#praise').style.display='none';stars();scrollTo(0,0)}
+function start(id){stop();const g=GAMES.find(x=>x.id===id);st.game=id;$('#homeView').style.display='none';$('#play').style.display='flex';scrollTo(0,0);g.run()}
+document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{chime();start(t.dataset.g)});
+$('#homeBtn').onclick=goHome;
+$('#sayBtn').onclick=()=>{const v=st.voice;st.voice=true;speak(st.line);st.voice=v};
+$('#voiceBtn').onclick=()=>{st.voice=!st.voice;save();opts();if(st.voice)speak('說話已打開')};
+$('#lvBtn').onclick=()=>{st.lv=st.lv?0:1;save();opts();speak(st.lv?'進階':'一般')};
+
+/* ---------- 線上題庫：打開時從 GitHub 讀最新題目，沒網路就用上次存的或內建的 ---------- */
+const REMOTE='https://raw.githubusercontent.com/fivems3535-prog/fangqiang/main/questions.json';
+let dataVer='內建';
+const okArr=(a,f)=>Array.isArray(a)?a.filter(f):[];
+function applyData(d){
+ if(!d||typeof d!=='object')return false;
+ const S=x=>typeof x==='string',A=(x,n)=>Array.isArray(x)&&x.length===n;
+ const q=okArr(d.QS,x=>A(x,4)&&S(x[0])&&S(x[1])&&S(x[2])&&A(x[3],3)&&x[3].every(S));
+ if(q.length<20)return false;
+ QS=q;
+ const p=okArr(d.PAIRS,x=>Array.isArray(x)&&S(x[0])&&S(x[1]));if(p.length>=10)PAIRS=p;
+ const o=okArr(d.ODD,x=>A(x,3)&&A(x[0],3)&&S(x[1])&&S(x[2]));if(o.length>=3)ODD=o;
+ const t=okArr(d.TL,x=>A(x,4)&&x.every(e=>A(e,2)&&S(e[0])&&typeof e[1]==='number'));if(t.length>=3)TL=t;
+ const w=okArr(d.WHO,x=>A(x,3)&&S(x[0])&&A(x[1],3)&&A(x[2],3));if(w.length>=3)WHO=w;
+ const pl=okArr(d.PLOTS,x=>A(x,2)&&S(x[0])&&S(x[1]));if(pl.length>=4)PLOTS=pl;
+ const f=okArr(d.FAKE,x=>A(x,3)&&S(x[0])&&S(x[1])&&A(x[2],3));if(f.length>=4)FAKE=f;
+ if(d.WORKBY&&typeof d.WORKBY==='object')WORKBY=Object.assign({},WORKBY,d.WORKBY);
+ dataVer=S(d.version)?d.version:'線上';return true}
+function showVer(){const e=$('#ver'),m=document.querySelector('meta[name="fq-app-version"]');if(e)e.textContent=`題庫版本：${dataVer}（共 ${QS.length} 題問答）`+(m?`・程式版本 ${m.content}`:'')}
+try{applyData(JSON.parse(localStorage.getItem('fqdata')||'null'))}catch(e){}
+showVer();
+try{fetch(REMOTE+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+ if(applyData(d)){try{localStorage.setItem('fqdata',JSON.stringify(d))}catch(e){}showVer()}}).catch(()=>{})}catch(e){}
+
+/* ---------- 程式自動更新：從 GitHub 抓新版 app.html，較新就換上，並存起來給沒網路時用 ---------- */
+const APP_VER=+(document.querySelector('meta[name="fq-app-version"]')||{}).content||0;
+const APP_URL='https://raw.githubusercontent.com/fivems3535-prog/fangqiang/main/app.html';
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
+const verOf=h=>{const m=/name="fq-app-version" content="(\d+)"/.exec(h||'');return m?+m[1]:0};
+const atHome=()=>$('#homeView').style.display!=='none'&&$('#praise').style.display!=='flex';
+function swapLater(h){if(document.readyState==='complete')setTimeout(()=>swapTo(h),0);else addEventListener('load',()=>setTimeout(()=>swapTo(h),0))}
+function swapTo(h){const v=verOf(h);LS('fqtry',String(v));window.__fqSwapped=true;stop();document.open();document.write(h);document.close();throw 'fq-swapped'}
+(function(){
+ if(window.__fqSwapped)return;            // 已經是換上來的新版，不再換
+ if(!window.AndroidTTS&&location.protocol!=='file:')return; // 只在 app 裡自動更新
+ const cached=LS('fqapp'),cv=verOf(cached);
+ // 上次換新版卻沒有正常啟動 → 放棄那個版本，用內建的
+ if(cv&&LS('fqtry')===String(cv)&&LS('fqok')!==String(cv)){LS('fqapp',null);LS('fqbad',String(cv))}
+ else if(cv>APP_VER&&String(cv)!==LS('fqbad')){swapLater(cached);return}
+ try{fetch(APP_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+  const v=verOf(t);
+  if(v>APP_VER&&String(v)!==LS('fqbad')&&t.length>20000&&t.includes('</html>')){LS('fqapp',t);if(atHome())swapLater(t)}
+ }).catch(()=>{})}catch(e){}
+})();
+opts();stars();
+window.appBack=()=>{if($('#play').style.display==='flex'){goHome();return true}return false};
+LS('fqok',String(APP_VER));
+}
+</script>
+</body>
+</html>
