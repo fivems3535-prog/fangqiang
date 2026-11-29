@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>防鏘</title>
-<meta name="fq-app-version" content="2026112904">
+<meta name="fq-app-version" content="2026112905">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -418,11 +418,11 @@ const GAMES=[
  {id:'fill',name:'書名辨真假',pic:'✏️',desc:'四個書名只有一個寫對',bg:'var(--leaf)',run:fill},
  {id:'spell',name:'拼書名',pic:'🧩',desc:'把打散的字排成書名',bg:'var(--lav)',run:spell},
  {id:'bubble',name:'吹泡泡',pic:'🫧',desc:'休息一下，輕鬆戳泡泡',bg:'var(--sky)',run:bubble},
- {id:'math',grp:'num',name:'菜市場算算看',pic:'💰',desc:'買菜、找錢、打折',bg:'#ffe7a3',run:math},
- {id:'digits',grp:'num',name:'號碼記憶',pic:'📞',desc:'記住一組電話號碼',bg:'var(--sky)',run:digits},
- {id:'pattern',grp:'num',name:'接下去是多少',pic:'🔢',desc:'找出數字的規律',bg:'var(--leaf)',run:pattern},
- {id:'timecalc',grp:'num',name:'時間算算看',pic:'⏰',desc:'幾點、吃藥、星期幾',bg:'var(--peach)',run:timecalc},
- {id:'pairsum',grp:'num',name:'湊數字',pic:'➕',desc:'找出加起來剛好的兩個數',bg:'var(--lav)',run:pairsum},
+ {id:'math',grp:'num',name:'菜市場算算看',pic:'💰',desc:'找錢、打折、比價、平分',bg:'#ffe7a3',run:math},
+ {id:'digits',grp:'num',name:'號碼記憶',pic:'📞',desc:'記長號碼，進階要倒著想',bg:'var(--sky)',run:digits},
+ {id:'pattern',grp:'num',name:'接下去是多少',pic:'🔢',desc:'找出藏起來的數字規律',bg:'var(--leaf)',run:pattern},
+ {id:'timecalc',grp:'num',name:'時間算算看',pic:'⏰',desc:'吃藥時間、民國西元、算年齡',bg:'var(--peach)',run:timecalc},
+ {id:'pairsum',grp:'num',name:'湊數字',pic:'➕',desc:'湊出剛好的數，進階要三個',bg:'var(--lav)',run:pairsum},
  {id:'compare',grp:'num',name:'大小比一比',pic:'⚖️',desc:'國字和數字混在一起比大小',bg:'var(--rose)',run:compare}];
 
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -668,98 +668,135 @@ function spell(){
    if(pos===t.length)setTimeout(()=>praise(spell,au+'的'+title),400)}
   else{soft(b);if(++miss>=2)[...stage.querySelectorAll('.tile2')].find(x=>!x.disabled&&x.textContent===t[pos]).classList.add('hint')}})}
 
-/* ---------- 數字動腦 ---------- */
+/* ---------- 數字動腦（加強版） ---------- */
 const RN=(a,b,s=1)=>a+s*Math.floor(Math.random()*(Math.floor((b-a)/s)+1));
 const WD=['日','一','二','三','四','五','六'];
 function four(ans,cands){const set=new Set([ans]);for(const c of shuffle(cands)){if(set.size>=4)break;if(c>0&&c!==ans)set.add(c)}
  let k=1;while(set.size<4){if(ans+k>0)set.add(ans+k);if(set.size<4&&ans-k>0)set.add(ans-k);k++}return shuffle([...set])}
-function zh(n){const d='零一二三四五六七八九';if(n<10)return d[n];if(n<20)return '十'+(n%10?d[n%10]:'');
- if(n<100)return d[Math.floor(n/10)]+'十'+(n%10?d[n%10]:'');const h=Math.floor(n/100),r=n%100,s=(h===2?'兩':d[h])+'百';
- if(!r)return s;if(r<10)return s+'零'+d[r];return s+(r<20?'一'+zh(r):zh(r))}
+function zh(n){const d='零一二三四五六七八九';
+ if(n<10)return d[n];if(n<20)return '十'+(n%10?d[n%10]:'');
+ if(n<100)return d[Math.floor(n/10)]+'十'+(n%10?d[n%10]:'');
+ if(n<1000){const h=Math.floor(n/100),r=n%100,s=(h===2?'兩':d[h])+'百';if(!r)return s;if(r<10)return s+'零'+d[r];return s+(r<20?'一'+zh(r):zh(r))}
+ const k=Math.floor(n/1000),r=n%1000,s=(k===2?'兩':d[k])+'千';if(!r)return s;
+ if(r<10)return s+'零'+d[r];if(r<20)return s+'零一'+zh(r);if(r<100)return s+'零'+zh(r);return s+zh(r)}
 
 /* 菜市場算算看 */
-const GOODS=[['高麗菜','顆'],['雞蛋','盒'],['豆腐','塊'],['香蕉','把'],['吳郭魚','條'],['米粉','包'],['豬肉','斤'],['芭樂','斤'],['地瓜葉','把'],['肉粽','顆']];
+const GOODS=[['高麗菜','顆'],['雞蛋','盒'],['豆腐','塊'],['香蕉','把'],['吳郭魚','條'],['米粉','包'],['豬肉','斤'],['芭樂','斤'],['地瓜葉','把'],['肉粽','顆'],['水餃','包'],['柳丁','斤']];
+const g1=()=>GOODS[RN(0,GOODS.length-1)];
 function math(){
- const g=GOODS[RN(0,GOODS.length-1)],g2=GOODS[RN(0,GOODS.length-1)],t=RN(0,st.lv?3:2);let q,ans,why,c;
- if(t===0){const p=RN(15,st.lv?95:45,5),n=RN(2,st.lv?5:3);q=`${g[0]}一${g[1]} ${p} 元，買 ${n} ${g[1]}要多少錢？`;ans=p*n;why=`${p} × ${n} = ${ans}`;c=[ans+p,ans-p,ans+10,ans-10,ans+5]}
- else if(t===1){const pay=st.lv?[500,1000][RN(0,1)]:100,cost=RN(15,st.lv?pay-15:85,5);q=`買${g[0]}花了 ${cost} 元，拿 ${pay} 元付錢，要找多少錢？`;ans=pay-cost;why=`${pay} − ${cost} = ${ans}`;c=[ans+10,ans-10,ans+5,ans-5,ans+100]}
- else if(t===2){const a=RN(15,st.lv?90:50,5),b=RN(15,st.lv?90:50,5),x=st.lv?RN(10,60,5):0;
-  q=`${g[0]} ${a} 元、${g2[0]==g[0]?'豆漿':g2[0]} ${b} 元${x?`、蔥 ${x} 元`:''}，一共多少錢？`;ans=a+b+x;why=[a,b,x].filter(v=>v).join(' + ')+` = ${ans}`;c=[ans+10,ans-10,ans+5,ans-5]}
- else{const off=[8,9][RN(0,1)],p=off===8?RN(2,10)*50:RN(5,40)*10;q=`一件衣服原價 ${p} 元，打 ${off} 折要付多少錢？`;ans=p*off/10;why=`${p} × 0.${off} = ${ans}`;c=[ans+10,ans-10,p-off*10,ans+50,ans-50]}
- tell(q);stage.innerHTML='<div class="chip">菜市場</div>';
- choices(four(ans,c).map(v=>v+' 元'),ans+' 元',math,why)}
+ let q,ans,why,c,list=null,ansS=null;const t=st.lv?RN(0,3):RN(0,3);
+ if(!st.lv){
+  if(t===0){const g=g1(),p=RN(25,95,5),n=RN(3,6);q=`${g[0]}一${g[1]} ${p} 元，買 ${n} ${g[1]}要多少錢？`;ans=p*n;why=`${p} × ${n} = ${ans}`;c=[ans+p,ans-p,ans+10,ans-10,ans+50]}
+  else if(t===1){const A=g1(),B=g1(),a=RN(35,180,5),b=RN(35,180,5),pay=a+b>300?1000:500;q=`買${A[0]} ${a} 元、${B[0]===A[0]?'青菜':B[0]} ${b} 元，付 ${pay} 元，要找多少錢？`;ans=pay-a-b;why=`${pay} − ${a} − ${b} = ${ans}`;c=[ans+10,ans-10,ans+100,ans-100,ans+5]}
+  else if(t===2){const off=[7,8,9][RN(0,2)],p=RN(3,30)*50;q=`一件外套原價 ${p} 元，打 ${off} 折要付多少錢？`;ans=p*off/10;why=`${p} × 0.${off} = ${ans}`;c=[ans+50,ans-50,p-off*10,ans+100,p*(10-off)/10]}
+  else{const g=g1(),n=RN(3,6),u=RN(12,45),tot=n*u;q=`${n} ${g[1]}${g[0]}一共 ${tot} 元，一${g[1]}多少錢？`;ans=u;why=`${tot} ÷ ${n} = ${u}`;c=[u+1,u-1,u+5,u-5,u+2]}
+ }else{
+  if(t===0){const p=RN(65,180,5),n=RN(2,4),m=RN(2,5),qq=RN(15,40,5),pay=1000;q=`豬肉一斤 ${p} 元買 ${n} 斤，青菜一把 ${qq} 元買 ${m} 把，付 ${pay} 元，要找多少錢？`;ans=pay-p*n-qq*m;why=`${pay} − ${p}×${n} − ${qq}×${m} = ${ans}`;c=[ans+10,ans-10,ans+qq,ans-qq,ans+p]}
+  else if(t===1){const off=[7,8,9][RN(0,2)],p=RN(6,40)*50,pay=p>1000?2000:1000,cost=p*off/10;q=`原價 ${p} 元的鞋子打 ${off} 折，付 ${pay} 元，要找多少錢？`;ans=pay-cost;why=`${p} × 0.${off} = ${cost}，${pay} − ${cost} = ${ans}`;c=[ans+50,ans-50,pay-p,ans+100,ans-100]}
+  else if(t===2){let pack,unit,n=3;do{pack=RN(90,140,5);unit=RN(30,50)}while(pack===unit*n);const diff=Math.abs(pack-unit*n),w=pack<unit*n?'甲':'乙';
+   q=`甲攤柳丁 ${n} 斤 ${pack} 元；乙攤一斤 ${unit} 元。要買 ${n} 斤，哪一攤比較便宜？便宜多少？`;
+   ansS=`${w}攤，便宜 ${diff} 元`;const o=w==='甲'?'乙':'甲',d2=diff+[5,10][RN(0,1)];
+   list=shuffle([ansS,`${o}攤，便宜 ${diff} 元`,`${w}攤，便宜 ${d2} 元`,`${o}攤，便宜 ${d2} 元`]);why=`乙攤 ${unit} × ${n} = ${unit*n} 元，甲攤 ${pack} 元`}
+  else{const n=RN(3,6),per=RN(150,420,5),tot=n*per;q=`${n} 個人吃合菜一共 ${tot} 元，平均每人要付多少錢？`;ans=per;why=`${tot} ÷ ${n} = ${per}`;c=[per+5,per-5,per+10,per-10,per+50]}
+ }
+ tell(q||'');stage.innerHTML='<div class="chip">菜市場</div>';
+ if(list)choices(list,ansS,math,why);else choices(four(ans,c).map(v=>v+' 元'),ans+' 元',math,why)}
 
 /* 號碼記憶 */
 function digits(){
- const n=st.lv?7:5;let d=String(RN(1,9));while(d.length<n)d+=RN(0,9);
- const fmt=s=>n===5?s.slice(0,2)+'-'+s.slice(2):s.slice(0,3)+'-'+s.slice(3);
- const mut=s=>{const a=s.split(''),t=RN(0,2),i=RN(0,a.length-2);if(t===0)[a[i],a[i+1]]=[a[i+1],a[i]];else{const j=t===1?i:a.length-1;a[j]=String((+a[j]+RN(1,8))%10)}return a.join('')};
- const set=new Set([d]);let guard=0;while(set.size<4&&guard++<50)set.add(mut(d));
- tell(`請記住這組 ${n} 個數字的號碼，記好了按下面的按鈕`);
+ const back=st.lv&&RN(0,1)===1;
+ const n=back?5:(st.lv?10:7);let d=back||!st.lv?String(RN(1,9)):'09';while(d.length<n)d+=RN(0,9);
+ const fmt=s=>s.length===10?`${s.slice(0,4)}-${s.slice(4,7)}-${s.slice(7)}`:s.length===7?`${s.slice(0,3)}-${s.slice(3)}`:s.split('').join(' ');
+ const mut=s=>{const a=s.split(''),t=RN(0,1),lo=s.startsWith('09')?2:0,i=RN(lo,a.length-2);if(t===0&&a[i]!==a[i+1])[a[i],a[i+1]]=[a[i+1],a[i]];else{const j=RN(lo,a.length-1);a[j]=String((+a[j]+[1,9][RN(0,1)])%10)}return a.join('')};
+ const target=back?d.split('').reverse().join(''):d;
+ const set=new Set([target]);if(back&&d!==target)set.add(d);let g=0;while(set.size<4&&g++<80)set.add(mut(target));
+ tell(back?'請記住這 5 個數字，等一下要倒過來想':`請記住這組 ${n} 位數的號碼，記好了按下面的按鈕`);
  stage.innerHTML=`<div class="target ttl num">${fmt(d)}</div><button class="go" id="ready">我記好了</button>`;
  speak(d.split('').join('，'));
- $('#ready').onclick=()=>{tell('剛剛的號碼是哪一個？');stage.innerHTML='';choices(shuffle([...set].map(fmt)),fmt(d),digits)}}
+ $('#ready').onclick=()=>{tell(back?'把剛剛的數字倒過來，是哪一組？':'剛剛的號碼是哪一個？');stage.innerHTML='';
+  choices(shuffle([...set].map(fmt)),fmt(target),digits,back?`${fmt(d)} 倒過來是 ${fmt(target)}`:'')}}
 
 /* 接下去是多少 */
 function pattern(){
- const G=[
-  ()=>{const d=RN(2,9),s=RN(1,20);return[[s,s+d,s+2*d,s+3*d],s+4*d,`每次加 ${d}`]},
-  ()=>{const d=[10,20,25,50][RN(0,3)],s=RN(1,5)*d;return[[s,s+d,s+2*d,s+3*d],s+4*d,`每次加 ${d}`]},
-  ()=>{const d=RN(2,9),s=RN(5,12)*d;return[[s,s-d,s-2*d,s-3*d],s-4*d,`每次減 ${d}`]},
-  ()=>{const s=RN(1,4);return[[s,2*s,4*s,8*s],16*s,'每次乘以 2']}];
- const H=[
-  ()=>{const k=RN(1,4);return[[k,k+1,k+2,k+3].map(x=>x*x),(k+4)**2,`${k}×${k}、${k+1}×${k+1}、${k+2}×${k+2}…`]},
-  ()=>{const s=RN(1,9);return[[s,s+1,s+3,s+6],s+10,'依序多加 1、2、3、4']},
-  ()=>{const a=RN(2,5),b=RN(6,10),s=RN(1,10);return[[s,s+a,s+a+b,s+2*a+b],s+2*a+2*b,`輪流加 ${a}、加 ${b}`]},
-  ()=>{const s=RN(1,3);return[[s,3*s,9*s,27*s],81*s,'每次乘以 3']},
-  ()=>{const s=RN(60,100);return[[s,s-1,s-3,s-6],s-10,'依序多減 1、2、3、4']}];
- const pool=st.lv?[...G,...H,...H]:G,[seq,ans,why]=pool[RN(0,pool.length-1)]();
- const step=seq[3]-seq[2];
+ const A=[
+  ()=>{const d=RN(6,15),s=RN(10,50);return[[s,s+d,s+2*d,s+3*d],s+4*d,`每次加 ${d}`]},
+  ()=>{const d=RN(6,15),s=RN(8,14)*d;return[[s,s-d,s-2*d,s-3*d],s-4*d,`每次減 ${d}`]},
+  ()=>{const s=RN(2,6);return[[s,3*s,9*s,27*s],81*s,'每次乘以 3']},
+  ()=>{const a=RN(2,6),b=RN(7,12),s=RN(1,20);return[[s,s+a,s+a+b,s+2*a+b,s+2*a+2*b],s+3*a+2*b,`輪流加 ${a}、加 ${b}`]},
+  ()=>{const s=RN(1,9);return[[s,s+1,s+3,s+6,s+10],s+15,'依序多加 1、2、3、4、5']},
+  ()=>{const k=RN(1,5);return[[k,k+1,k+2,k+3].map(x=>x*x),(k+4)**2,`${k}×${k}、${k+1}×${k+1}、${k+2}×${k+2}…`]},
+  ()=>{const s=RN(80,120);return[[s,s-10,s-19,s-27,s-34],s-40,'依序減 10、9、8、7、6']}];
+ const B=[
+  ()=>{const a=RN(1,4),b=RN(2,6),x=[a,b];for(let i=0;i<4;i++)x.push(x[x.length-1]+x[x.length-2]);return[x.slice(0,5),x[5],'每個數都是前兩個數相加']},
+  ()=>{const s=RN(1,5),x=[s];for(let i=0;i<5;i++)x.push(x[i]*2+1);return[x.slice(0,5),x[5],'每次乘以 2 再加 1']},
+  ()=>{const s=RN(2,4),x=[s];for(let i=0;i<5;i++)x.push(x[i]*2-1);return[x.slice(0,5),x[5],'每次乘以 2 再減 1']},
+  ()=>{const a=RN(1,5),b=RN(20,30),x=[a,b,a+2,b-1,a+4,b-2];return[x,a+6,'單數位置每次加 2，雙數位置每次減 1']},
+  ()=>{const k=RN(1,3);return[[k,k+1,k+2,k+3].map(x=>x**3),(k+4)**3,`${k}×${k}×${k}、${k+1}×${k+1}×${k+1}…`]},
+  ()=>{const s=RN(2,5);return[[s,s*2,s*2+3,(s*2+3)*2,(s*2+3)*2+3],((s*2+3)*2+3)*2,'輪流乘以 2、加 3']}];
+ const pool=st.lv?[...B,...A.slice(3)]:A,[seq,ans,why]=pool[RN(0,pool.length-1)]();
+ const step=seq[seq.length-1]-seq[seq.length-2];
  tell('接下去是多少？');stage.innerHTML=`<div class="target seq">${seq.join('、')}、？</div>`;
- choices(four(ans,[ans+1,ans-1,ans+2,ans-2,seq[3]+step*2,ans+5,ans-5,ans+10]).map(String),String(ans),pattern,why)}
+ choices(four(ans,[ans+1,ans-1,ans+2,ans-2,seq[seq.length-1]+step,ans+3,ans-3]).map(String),String(ans),pattern,why)}
 
 /* 時間算算看 */
 function fmtT(h,m=0){h=((h%24)+24)%24;const pre=h<5?'凌晨':h<11?'早上':h<13?'中午':h<18?'下午':'晚上',hh=h%12||12;return `${pre} ${hh} 點${m===30?'半':m?` ${m} 分`:''}`}
-function fmtD(min){const h=Math.floor(min/60),m=min%60;return h?`${h} 小時${m?'半':''}`:'半小時'}
+function fmtD(min){const h=Math.floor(min/60),m=min%60;return (h?`${h} 小時`:'')+(m===30?(h?'半':'半小時'):m?` ${m} 分鐘`:'')}
+const ROC=new Date().getFullYear()-1911;
 function timecalc(){
- const t=RN(0,3);let q,ansS,opts,why='';
- if(t===0){const h=RN(7,st.lv?16:13),m=st.lv?RN(0,1)*30:0,ah=RN(1,st.lv?5:3),am=st.lv?RN(0,1)*30:0,tot=h*60+m+ah*60+am;
-  q=`現在是${fmtT(h,m)}，再過 ${ah} 小時${am?'半':''}，是幾點？`;
-  const mins=four(tot,[tot+30,tot-30,tot+60,tot-60,tot+120]);opts=mins.map(v=>fmtT(Math.floor(v/60),v%60));ansS=fmtT(Math.floor(tot/60),tot%60)}
- else if(t===1){const x=[4,6,8][RN(0,2)],s=RN(6,8),k=st.lv?3:2,a=s+(k-1)*x;
-  q=`醫生說每 ${x} 小時吃一次藥。${fmtT(s)}吃了第一次，第 ${k} 次要在幾點吃？`;
-  opts=four(a,[a+1,a-1,a+2,a-2,a+x]).map(v=>fmtT(v));ansS=fmtT(a);why=`${fmtT(s)}再加 ${(k-1)*x} 小時`}
- else if(t===2){const w=new Date().getDay(),n=RN(2,st.lv?20:9),a=(w+n)%7;
-  q=`今天是星期${WD[w]}，${n} 天後是星期幾？`;ansS='星期'+WD[a];
-  opts=shuffle([a,...shuffle([0,1,2,3,4,5,6].filter(x=>x!==a)).slice(0,3)]).map(x=>'星期'+WD[x]);why=n>=7?`過了 ${Math.floor(n/7)} 個星期又 ${n%7} 天`:''}
- else{const s=RN(18,21),len=RN(1,st.lv?6:4)*30,e=s*60+len;
-  q=`連續劇從${fmtT(s)}演到${fmtT(Math.floor(e/60),e%60)}，一共演了多久？`;ansS=fmtD(len);
-  opts=four(len,[len+30,len-30,len+60,len-60].filter(v=>v>=30&&v%30===0)).filter(v=>v%30===0).map(fmtD);
-  if(new Set(opts).size<4)opts=[...new Set([ansS,'半小時','1 小時','1 小時半','2 小時','2 小時半','3 小時'])].slice(0,4)}
+ let q,ansS,opts,why='';const t=RN(0,4);
+ const tm=(tot)=>fmtT(Math.floor(tot/60),tot%60);
+ if(!st.lv){
+  if(t===0){const h=RN(9,16),m=RN(0,1)*30,ah=RN(1,5),tot=h*60+m+ah*60+30;q=`現在是${fmtT(h,m)}，再過 ${ah} 小時半，是幾點？`;
+   opts=four(tot,[tot+30,tot-30,tot+60,tot-60,tot-90]).map(tm);ansS=tm(tot);why=`${fmtT(h,m)}加 ${ah} 小時半`}
+  else if(t===1){const x=[6,8][RN(0,1)],s=RN(6,8),a=s+2*x;q=`每 ${x} 小時吃一次藥，${fmtT(s)}吃第一次，第 3 次要在幾點吃？`;
+   opts=four(a,[a-x,a+x,a+1,a-1,a+2]).map(v=>fmtT(v));ansS=fmtT(a);why=`${fmtT(s)}再加 ${2*x} 小時`}
+  else if(t===2){const w=new Date().getDay(),n=RN(10,30),a=(w+n)%7;q=`今天是星期${WD[w]}，${n} 天後是星期幾？`;ansS='星期'+WD[a];
+   opts=shuffle([a,...shuffle([0,1,2,3,4,5,6].filter(x=>x!==a)).slice(0,3)]).map(x=>'星期'+WD[x]);why=`${n} 天是 ${Math.floor(n/7)} 個星期又 ${n%7} 天`}
+  else if(t===3){const s=RN(18,20)*60+RN(0,1)*30,len=RN(3,8)*30,e=s+len;q=`連續劇從${tm(s)}演到${tm(e)}，一共演了多久？`;ansS=fmtD(len);
+   opts=four(len,[len+30,len-30,len+60,len-60]).filter(v=>v>=30).map(fmtD)}
+  else{const y=RN(40,100);q=`民國 ${y} 年是西元幾年？`;ansS=String(y+1911);opts=four(y+1911,[y+1910,y+1912,y+1921,y+1900,y+1901]).map(String);why=`民國年 + 1911 = 西元年`}
+ }else{
+  if(t===0){const h=RN(8,15),m=[15,45][RN(0,1)],ah=RN(1,4),am=[20,25,35,40,50][RN(0,4)],tot=h*60+m+ah*60+am;
+   q=`現在是${fmtT(h,m)}，再過 ${ah} 小時 ${am} 分，是幾點？`;opts=four(tot,[tot+10,tot-10,tot+60,tot-60,tot+20]).map(tm);ansS=tm(tot);why=`分鐘 ${m} + ${am} = ${m+am}`}
+  else if(t===1){const x=[6,8][RN(0,1)],s=RN(7,9),k=4,a=s+(k-1)*x;q=`每 ${x} 小時吃一次藥，${fmtT(s)}吃第一次，第 ${k} 次是幾點？`;
+   opts=four(a,[a-x,a+x,a+1,a-1,a+12]).map(v=>fmtT(v));ansS=fmtT(a);why=`再加 ${(k-1)*x} 小時，會過半夜`}
+  else if(t===2){const now=new Date(),n=RN(5,40),d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+n);
+   const f=x=>`${x.getMonth()+1} 月 ${x.getDate()} 日`;q=`今天是 ${f(now)}，再過 ${n} 天是幾月幾日？`;ansS=f(d);
+   opts=[...new Set([ansS,...[1,-1,2,-2,30].map(k=>f(new Date(d.getFullYear(),d.getMonth(),d.getDate()+k)))])].slice(0,4)}
+  else if(t===3){const y=RN(30,60),age=ROC-y;q=`民國 ${y} 年出生的人，到今年（民國 ${ROC} 年）滿幾歲？`;ansS=age+' 歲';opts=four(age,[age+1,age-1,age+10,age-10,age+11]).map(v=>v+' 歲');why=`${ROC} − ${y} = ${age}`}
+  else{const y=RN(1950,2000);q=`西元 ${y} 年是民國幾年？`;ansS=String(y-1911);opts=four(y-1911,[y-1910,y-1912,y-1901,y-1921,y-1900]).map(String);why=`西元年 − 1911 = 民國年`}
+ }
  tell(q);stage.innerHTML='<div class="chip">時間</div>';
- choices(shuffle([...new Set(opts)]),ansS,timecalc,why)}
+ opts=[...new Set(opts)];if(!opts.includes(ansS))opts[0]=ansS;
+ choices(shuffle(opts),ansS,timecalc,why)}
 
 /* 湊數字 */
 function pairsum(){
- const T=st.lv?100:[10,20,50,100][RN(0,3)],step=(!st.lv&&T>=50)?5:1,n=st.lv?8:6;
- const a=RN(step,T-step,step),nums=[a,T-a];
- let guard=0;while(nums.length<n&&guard++<200){const v=RN(step,T-step,step);if(!nums.includes(v)&&!nums.includes(T-v))nums.push(v)}
- const list=shuffle(nums);let sel=null,miss=0,done=false;
- tell(`哪兩個數字加起來剛好是 ${T}？`);
+ const need=st.lv?3:2,T=st.lv?[100,150,200][RN(0,2)]:[100,100,200][RN(0,2)],n=st.lv?9:8;
+ let ansSet;
+ if(need===2){const a=RN(11,T-11);ansSet=[a,T-a]}else{let a,b,c;do{a=RN(11,T/2);b=RN(11,T/2);c=T-a-b}while(a===b||c===a||c===b||c<5);ansSet=[a,b,c]}
+ const nums=[...ansSet];let g=0;
+ const near=need===2?[ansSet[1]+1,ansSet[1]-1,ansSet[0]+10,ansSet[0]-10]:[ansSet[2]+1,ansSet[2]-2];
+ for(const v of near){if(nums.length<n&&v>0&&!nums.includes(v))nums.push(v)}
+ while(nums.length<n&&g++<500){const v=RN(5,T-5);if(nums.includes(v))continue;
+  if(need===2&&nums.some(x=>x+v===T))continue;nums.push(v)}
+ const list=shuffle(nums);let sel=[],miss=0,done=false;
+ tell(need===2?`哪兩個數字加起來剛好是 ${T}？`:`找出三個數字，加起來剛好是 ${T}`);
  stage.innerHTML=`<div class="chip">目標 ${T}</div><div class="optg">${list.map(v=>`<button class="opt" data-v="${v}">${v}</button>`).join('')}</div>`;
  stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
   if(done)return;
-  if(!sel){sel=b;b.classList.add('sel');return}
-  if(sel===b){b.classList.remove('sel');sel=null;return}
-  const x=+sel.dataset.v,y=+b.dataset.v;
-  if(x+y===T){done=true;sel.classList.add('ok');b.classList.add('ok');praise(pairsum,`${x} + ${y} = ${T}`)}
-  else{const s=sel;s.classList.remove('sel');soft(b);soft(s);sel=null;
-   if(++miss>=3)stage.querySelectorAll(`.opt[data-v="${a}"],.opt[data-v="${T-a}"]`).forEach(e=>e.classList.add('hint'))}})}
+  if(sel.includes(b)){b.classList.remove('sel');sel=sel.filter(x=>x!==b);return}
+  sel.push(b);b.classList.add('sel');if(sel.length<need)return;
+  const vs=sel.map(x=>+x.dataset.v),sum=vs.reduce((p,q)=>p+q,0);
+  if(sum===T){done=true;sel.forEach(x=>x.classList.add('ok'));praise(pairsum,`${vs.join(' + ')} = ${T}`)}
+  else{const s=sel;sel=[];s.forEach(x=>{x.classList.remove('sel');soft(x)});
+   if(++miss>=3)stage.querySelector(`.opt[data-v="${ansSet[0]}"]`).classList.add('hint')}})}
 
 /* 大小比一比 */
 function compare(){
- const vals=new Set();while(vals.size<4)vals.add(st.lv?RN(100,999):RN(10,99));
- const arr=[...vals],cz=new Set(pick([0,1,2,3],st.lv?3:2));
+ const n=5,base=st.lv?RN(1100,8800):RN(150,850),span=st.lv?400:80,vals=new Set();
+ while(vals.size<n)vals.add(base+RN(-span,span));
+ const arr=[...vals],cz=new Set(pick([0,1,2,3,4],st.lv?4:3));
  const shown=arr.map((v,i)=>({v,t:cz.has(i)?zh(v):String(v)}));
  const order=arr.slice().sort((x,y)=>x-y);let idx=0,miss=0;
  tell('有國字也有數字，從最小的開始依序點到最大');
